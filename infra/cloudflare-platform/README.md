@@ -29,6 +29,13 @@ Worker ของลูกค้าหนึ่งตัวต่อ deployment �
 
 Dashboard เดิม (บัญชีก่อนหน้า; **ไม่ใช่ endpoint ปัจจุบัน**): `https://deploy-staging.ai-sdk.pro`. ห้ามใช้ URL นี้อ้างสถานะ staging ในบัญชีปัจจุบัน
 
+## สถานะ staging ในบัญชีปัจจุบัน (2026-12-17)
+
+- สร้าง Workers for Platforms dispatch namespace `aisdkpro-platform-staging` แล้ว (ID `d65b00c1-d770-4d7b-803c-f8317a65a406`, untrusted, ยังไม่มี customer scripts)
+- API config ส่งชื่อ namespace นี้ให้ deployment API; Dispatch config ผูก `TENANTS` กับ namespace เดียวกัน และทั้งคู่ใช้ KV `sdk_pro` (ID `b4859a4c6fa840159184497c35d35dee`)
+- นี่คือการ map ใน source config เท่านั้น: API และ Dispatch Workers ยังไม่ได้ deploy ในบัญชีปัจจุบัน จึงยังไม่มี live Worker binding
+- D1/R2/Queue/Workflow/Container ที่เหลือใน config ยังต้องสร้างหรือ map กับทรัพยากรปัจจุบันก่อน deploy; ห้ามนำ ID เก่าจากบัญชีก่อนหน้ามาใช้
+
 ## ตั้งค่า Cloudflare staging
 
 ใช้ Node 24 และบัญชี Cloudflare ปัจจุบันที่เปิด Workers for Platforms กับ Containers แล้ว ก่อนทำตามขั้นตอนด้านล่าง ต้องแทน account/resource IDs, names, routes, secrets และ URLs เก่าด้วย resources ที่ตรวจพบและเลือกในบัญชีปัจจุบัน จากโฟลเดอร์นี้รัน

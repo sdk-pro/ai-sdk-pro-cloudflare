@@ -25,7 +25,7 @@
     "API_ORIGIN": "https://deploy-staging.ai-sdk.pro",
     "PROJECT_DOMAIN": "ai-sdk.pro",
     "CLOUDFLARE_ACCOUNT_ID": "81586cba2b970316c2e48877328f9e0d",
-    "DISPATCH_NAMESPACE": "platform-ai-sdk-pro",
+    "DISPATCH_NAMESPACE": "aisdkpro-platform-staging",
     "GITHUB_APP_SLUG": "ai-sdk-pro",
     "GITHUB_CLIENT_ID": "Iv23liL0Mb8HQeuqbTgE",
     "FRAMEWORK_BUILDS": "disabled",
