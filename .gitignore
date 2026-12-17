@@ -123,3 +123,6 @@ __pycache__/
 **/.wrangler/
 **/.dev.vars*
 !**/.dev.vars.example
+
+# Cloudflare generated project state
+**/.cloudflare/

@@ -1,4 +1,4 @@
-> **สถานะบัญชี:** รายละเอียด staging, Worker, binding, ID และ URL ในเอกสารฉบับเดิมมาจาก Cloudflare อีกบัญชีที่ผู้ใช้ไม่ได้ใช้งานแล้ว ห้ามใช้ deploy หรือผูก resource ตามข้อมูลเก่า ต้องสร้างแผนผัง resource ใหม่จากบัญชีปัจจุบันก่อน ค่าที่อยู่ใน Wrangler config ถือเป็น historical/stale จนกว่าจะยืนยันใหม่
+> **สถานะปัจจุบัน (2026-12-17):** API และ Dispatch staging deploy แล้วในบัญชี Cloudflare ที่ `cf` ใช้อยู่ โปรดใช้ resource map ด้านล่างเป็นค่าที่ตรวจพบล่าสุด ค่า secret และการเปิดรับ deploy ยังต้องตั้งแยกก่อนใช้งานเต็มรูปแบบ
 
 # ai-sdk.pro · Cloudflare deployment platform
 
@@ -23,65 +23,44 @@ Worker ของลูกค้าหนึ่งตัวต่อ deployment �
 - Free มี 3 โปรเจกต์, 10 deploy ต่อ 24 ชั่วโมง และ 1 งานที่ค้างหรือกำลังทำ Pro มี 25 โปรเจกต์, 100 deploy และ 5 งานตามลำดับ เปลี่ยน plan ผ่าน operator ใน D1 ได้ ระบบชำระเงินยังไม่รวม เมื่อ webhook ชน quota จะตอบจำนวนงานที่จำกัดและไม่เริ่ม build เพิ่ม
 - Dashboard เป็น invite-only ด้วย GitHub numeric IDs ตั้งค่า lifecycle ของ R2 แยกที่ `logs/` และ `artifacts/` รวมทั้งกำหนดขั้นตอน cleanup ของ User Worker รุ่นเก่า สัญญาณการละเมิด และ WAF rate limit ก่อนเปิดรับสาธารณะ การลบโปรเจกต์หยุด routing และลบค่าตัวแปรทันที ส่วน deployment log, artifacts และ Worker รุ่นเก่ายังเก็บไว้ให้ operator จัดการตาม retention policy
 
-## สถานะ assembly
+## Resource map และสถานะ staging ปัจจุบัน (2026-12-17)
 
-เอกสาร assembly และ Wrangler config ยังอ้าง resource ของบัญชีก่อนหน้า ต้องตรวจและสร้าง resource map ใหม่ในบัญชีปัจจุบันก่อนใช้ [`ASSEMBLY-STATE.md`](./ASSEMBLY-STATE.md) หรือ `./scripts/verify-assembly.sh`
+| Resource | ชื่อ / ID | สถานะ |
+| --- | --- | --- |
+| API Worker | `aisdkpro-platform-api-staging` | Deploy แล้ว; version `43716919-21a7-4acb-8c9c-2a765a3d85e7`; `https://deploy-staging.ai-sdk.pro` ตอบ HTTP 200 |
+| Dispatch Worker | `aisdkpro-platform-dispatch-staging` | Deploy แล้ว; version `9ededbc1-9b58-4ba2-8a92-0eb3236ad620` |
+| Workers for Platforms namespace | `aisdkpro-platform-staging` / `d65b00c1-d770-4d7b-803c-f8317a65a406` | API ใช้ publish tenant Workers; Dispatch ผูก namespace นี้เป็น `TENANTS` |
+| D1 | `aisdkpro-platform-staging` / `d7f37b95-ed03-4dd1-8756-aa1ae3fa5728` | Migration `0001` และ `0002` ใช้แล้ว |
+| KV | `sdk_pro` / `b4859a4c6fa840159184497c35d35dee` | ผูก `ROUTES` ใน API และ Dispatch |
+| R2 | `aisdkpro-platform-staging-builds` | สร้างและผูกกับ API เป็น `BUILD_DATA` |
+| Queue | `aisdkpro-platform-staging-deploy` | Producer/consumer ผูกกับ API แล้ว |
+| Workflow | `aisdkpro-platform-staging-deployment` | ผูกกับ API แล้ว |
+| Build Container | `aisdkpro-platform-staging-build-sandbox` | ผูกเป็น `BuildSandbox`; จำกัดสูงสุด 2 instances |
 
-Dashboard เดิม (บัญชีก่อนหน้า; **ไม่ใช่ endpoint ปัจจุบัน**): `https://deploy-staging.ai-sdk.pro`. ห้ามใช้ URL นี้อ้างสถานะ staging ในบัญชีปัจจุบัน
+การเชื่อม Artifact Git กับ Worker และการ deploy เป็นคนละสถานะกัน: source อยู่ใน `dispatchsource/main` แล้ว แต่ `cf builds workers get` ยังไม่พบ repository-backed Build configuration สำหรับ `dispatchsource` หรือ Worker staging ทั้งสองตัว การ deploy รอบนี้ทำด้วย `cf deploy` จาก checkout บน VPS โดยตรง ไม่ได้เกิดจาก Artifact Git build pipeline
 
-## สถานะ staging ในบัญชีปัจจุบัน (2026-12-17)
+### ก่อนเปิดใช้งาน deploy จริง
 
-- สร้าง Workers for Platforms dispatch namespace `aisdkpro-platform-staging` แล้ว (ID `d65b00c1-d770-4d7b-803c-f8317a65a406`, untrusted, ยังไม่มี customer scripts)
-- API config ส่งชื่อ namespace นี้ให้ deployment API; Dispatch config ผูก `TENANTS` กับ namespace เดียวกัน และทั้งคู่ใช้ KV `sdk_pro` (ID `b4859a4c6fa840159184497c35d35dee`)
-- นี่คือการ map ใน source config เท่านั้น: API และ Dispatch Workers ยังไม่ได้ deploy ในบัญชีปัจจุบัน จึงยังไม่มี live Worker binding
-- D1/R2/Queue/Workflow/Container ที่เหลือใน config ยังต้องสร้างหรือ map กับทรัพยากรปัจจุบันก่อน deploy; ห้ามนำ ID เก่าจากบัญชีก่อนหน้ามาใช้
+API ตอบหน้า dashboard ได้แล้ว แต่ค่าควบคุมการ deploy ยังปิดแบบ fail-closed: `PLATFORM_BRIDGE_ENABLED=false`, `PROJECT_ROUTING_READY=false`, `PUBLIC_DEPLOY_ENABLED=false`, `FRAMEWORK_BUILDS=disabled` ตั้ง secrets ต่อไปนี้กับ API Worker ด้วย `cf workers secrets update <SECRET_NAME> --worker aisdkpro-platform-api-staging --text <SECRET_VALUE>` ห้ามใส่ค่าจริงใน Git หรือ commit:
 
-## ตั้งค่า Cloudflare staging
+- `GITHUB_APP_PRIVATE_KEY`
+- `GITHUB_CLIENT_SECRET`
+- `GITHUB_WEBHOOK_SECRET`
+- `ENCRYPTION_KEY`
+- `CLOUDFLARE_DEPLOY_TOKEN`
+- `PLATFORM_BRIDGE_SECRET` (เมื่อเปิด first-party bridge)
+- `SAAS_API_TOKEN` (เมื่อเปิด custom domain)
 
-ใช้ Node 24 และบัญชี Cloudflare ปัจจุบันที่เปิด Workers for Platforms กับ Containers แล้ว ก่อนทำตามขั้นตอนด้านล่าง ต้องแทน account/resource IDs, names, routes, secrets และ URLs เก่าด้วย resources ที่ตรวจพบและเลือกในบัญชีปัจจุบัน จากโฟลเดอร์นี้รัน
+`BETA_GITHUB_IDS` ใน config จำกัดผู้ใช้ staging ไว้ที่ GitHub ID `312459747` ปัจจุบันอย่าเปิด `PROJECT_ROUTING_READY` หรือ `PUBLIC_DEPLOY_ENABLED` จนกว่าจะตั้ง secrets และยืนยัน flow build → publish → routing กับ deployment ทดสอบครบ
+
+### Deploy ซ้ำจาก source checkout
 
 ```bash
-npm ci
-npm test
-npm run check
-npm run dry-run
+cd infra/cloudflare-platform/runtime/api && cf deploy --provision=false
+cd ../dispatch && cf deploy --provision=false
 ```
 
-1. เข้า **Workers & Pages → Workers for Platforms** แล้วสร้าง dispatch namespace `aisdkpro-platform-staging` หรือใช้ namespace staging ที่ตรวจแล้วว่าเป็นของโมดูลนี้ ตั้งชื่อให้ตรงกับ `DISPATCH_NAMESPACE` และ `dispatch_namespaces`
-2. สร้าง D1, KV, R2, deploy Queue และ dead-letter Queue หรือยืนยันของที่เตรียมไว้แล้ว อย่ารันคำสั่งสร้างซ้ำถ้าพบชื่อเดิมในบัญชี นำ ID ของ D1 และ KV ไปใส่ใน config ทั้งสองไฟล์ และตั้ง `CLOUDFLARE_ACCOUNT_ID`
-
-   ```bash
-   npx wrangler d1 create aisdkpro-platform-staging
-   npx wrangler kv namespace create aisdkpro-platform-staging-routes
-   npx wrangler r2 bucket create aisdkpro-platform-staging-builds
-   npx wrangler queues create aisdkpro-platform-staging-dead
-   npx wrangler queues create aisdkpro-platform-staging-deploy
-   npx wrangler d1 migrations apply DB --config wrangler.jsonc --remote
-   ```
-
-3. ลงทะเบียน GitHub App สำหรับ staging ตั้ง Callback URL เป็น `https://deploy-staging.ai-sdk.pro/auth/github/callback` และ Webhook URL เป็น `https://deploy-staging.ai-sdk.pro/api/github/webhook` เปิด repository permissions `Contents: Read-only` กับ `Metadata: Read-only` แล้ว subscribe `Push` ติดตั้งกับรีโปทดสอบที่ต้องการ ให้ `GITHUB_CLIENT_ID` และ `GITHUB_APP_SLUG` ตรงกับ App นี้ โค้ดรองรับ GitHub App authorization ด้วย PKCE ค่า private key ต้องเป็น PKCS#8
-
-   ```bash
-   openssl pkcs8 -topk8 -nocrypt -in github-app.private-key.pem -out github-app.pkcs8.pem
-   npx wrangler secret put GITHUB_APP_PRIVATE_KEY --config wrangler.jsonc < github-app.pkcs8.pem
-   npx wrangler secret put GITHUB_CLIENT_SECRET --config wrangler.jsonc
-   npx wrangler secret put GITHUB_WEBHOOK_SECRET --config wrangler.jsonc
-   openssl rand -base64 32 | npx wrangler secret put ENCRYPTION_KEY --config wrangler.jsonc
-   npx wrangler secret put CLOUDFLARE_DEPLOY_TOKEN --config wrangler.jsonc
-   ```
-
-   สร้าง deploy token เฉพาะบัญชี staging ให้มีสิทธิ์เขียน Workers Scripts ที่ endpoint dispatch และ assets ต้องใช้ แยก token ของ Cloudflare for SaaS และตั้ง Zone Custom Hostnames ในโซนที่เลือก ห้ามสร้าง key เข้ารหัสใหม่ตอน redeploy หากต้องใช้ session และ env เดิม
-
-4. ตั้ง `BETA_GITHUB_IDS` เป็นตัวเลข GitHub ID ที่อนุญาตคั่นด้วย comma ตรวจ `API_ORIGIN` กับ custom domain ของ API และ deploy สอง Worker
-
-   ```bash
-   npx wrangler deploy --config wrangler.jsonc
-   npx wrangler deploy --config wrangler.dispatch.jsonc
-   ```
-
-5. ในโซน `ai-sdk.pro` ทดสอบด้วย DNS แบบ proxied และ Workers Route ของ hostname โครงการทดสอบเพียงชื่อเดียวก่อนตรวจ TLS แล้วจึงค่อยพิจารณา `*.ai-sdk.pro/*` ตรวจรายการ DNS และ Worker routes ของ www, docs, mcp, preview, staging และ subdomain อื่นทั้งหมด ให้มี route ที่เจาะจงกว่าหรือ no-script exclusion ตามปลายทางเดิมก่อนเปิด wildcard
-6. สำหรับ Custom Domains เปิด **SSL/TLS → Custom Hostnames** ตั้ง fallback origin ด้วยระเบียน proxied; ก่อนใช้ route `*/*` ในโซนร่วมกับเว็บหลัก ให้คงเส้นทาง apex และ subdomain เดิมด้วย route ที่เจาะจงกว่า หรือกำหนด Worker route เฉพาะ custom hostname ที่ทดสอบแล้ว ตั้ง `SAAS_ZONE_ID`, `SAAS_CNAME_TARGET` และ `SAAS_API_TOKEN` แล้ว deploy API ใหม่ ใน Dashboard เพิ่ม hostname ทำ CNAME และ ownership/certificate verification ตามค่าที่แสดง จากนั้นกด **ตรวจ DNS** จนทั้งสองสถานะเป็น active
-7. ทดสอบด้วยรีโป HTML ก่อน ล็อกอิน → ติดตั้ง GitHub App → import → Deploy → เปิด hostname และเทียบ `/_aisdk-commit.json` กับ SHA ใน Dashboard จากนั้น push commit ใหม่บน branch ที่ตั้งไว้และเทียบอีกครั้ง ตรวจว่า log เปิดได้เฉพาะเจ้าของ และทดสอบ DNS/TLS ด้วย custom hostname ที่เป็นของทีม
+อย่ารันขั้นตอนสร้าง resource ซ้ำโดยไม่ตรวจชื่อก่อน และอย่าเอา secret หรือค่า token ลงไฟล์ config/commit
 
 ## เอกสารอ้างอิง
 

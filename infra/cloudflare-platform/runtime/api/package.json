@@ -1,0 +1,17 @@
+{
+  "name": "@aisdkpro/platform-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cf build",
+    "deploy": "cf deploy"
+  },
+  "dependencies": {
+    "@cloudflare/sandbox": "0.12.14",
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "cf": "1.1.0",
+    "wrangler": "4.173.1"
+  }
+}

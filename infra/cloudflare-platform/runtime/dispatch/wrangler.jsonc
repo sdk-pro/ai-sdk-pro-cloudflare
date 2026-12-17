@@ -1,0 +1,36 @@
+{
+  "name": "aisdkpro-platform-dispatch-staging",
+  "main": "../../src/dispatch.js",
+  "compatibility_date": "2026-11-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "dispatch_namespaces": [
+    {
+      "binding": "TENANTS",
+      "namespace": "aisdkpro-platform-staging"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aisdkpro-platform-staging",
+      "database_id": "d7f37b95-ed03-4dd1-8756-aa1ae3fa5728"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "ROUTES",
+      "id": "b4859a4c6fa840159184497c35d35dee"
+    }
+  ],
+  "vars": {
+    "PROJECT_DOMAIN": "ai-sdk.pro"
+  }
+}

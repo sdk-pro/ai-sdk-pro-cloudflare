@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+  - infra/cloudflare-platform
+  - infra/cloudflare-platform/runtime/*
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
   - esbuild

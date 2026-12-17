@@ -9,7 +9,7 @@
   "observability": {"enabled": true, "traces": {"enabled": true, "head_sampling_rate": 0.1}},
   "routes": [{"pattern": "deploy-staging.ai-sdk.pro", "custom_domain": true}],
   "assets": {"directory": "./dashboard", "binding": "DASHBOARD", "run_worker_first": true},
-  "d1_databases": [{"binding": "DB", "database_name": "aisdkpro-platform-staging", "database_id": "69978225-4049-47f6-b761-b402b73cdda3", "migrations_dir": "./migrations"}],
+  "d1_databases": [{"binding": "DB", "database_name": "aisdkpro-platform-staging", "database_id": "d7f37b95-ed03-4dd1-8756-aa1ae3fa5728", "migrations_dir": "./migrations"}],
   "kv_namespaces": [{"binding": "ROUTES", "id": "b4859a4c6fa840159184497c35d35dee"}],
   "r2_buckets": [{"binding": "BUILD_DATA", "bucket_name": "aisdkpro-platform-staging-builds"}],
   "queues": {
