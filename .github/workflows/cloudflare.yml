@@ -64,10 +64,7 @@ jobs:
           if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "available=true" >> "$GITHUB_OUTPUT"; else echo "available=false" >> "$GITHUB_OUTPUT"; fi
       - name: Deploy Worker to Cloudflare
         if: steps.credentials.outputs.available == 'true'
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: 81586cba2b970316c2e48877328f9e0d
-          wranglerVersion: 4.173.1
-          command: deploy --config apps/web/wrangler.jsonc
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 81586cba2b970316c2e48877328f9e0d
+        run: pnpm --filter @aisdkpro/web exec wrangler deploy --config wrangler.jsonc
