@@ -1,0 +1,72 @@
+name: Build and deploy Cloudflare platform Worker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: ai-sdk-pro-cloudflare-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and validate OpenNext Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked workspace dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build OpenNext Worker bundle
+        run: pnpm run build
+      - name: Validate Worker bundle without deploying
+        run: pnpm --filter @aisdkpro/web exec wrangler deploy --dry-run --config wrangler.jsonc
+
+  deploy:
+    name: Deploy production Worker
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked workspace dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build OpenNext Worker bundle
+        run: pnpm run build
+      - name: Check whether Cloudflare credentials are configured
+        id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "available=true" >> "$GITHUB_OUTPUT"; else echo "available=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Deploy Worker to Cloudflare
+        if: steps.credentials.outputs.available == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 81586cba2b970316c2e48877328f9e0d
+          wranglerVersion: 4.173.1
+          command: deploy --config apps/web/wrangler.jsonc
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}

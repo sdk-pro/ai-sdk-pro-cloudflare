@@ -1,0 +1,65 @@
+---
+title: "Defining agents"
+---
+
+This page explains how agents are defined on ai-sdk.pro, from the server-side agent route to session tokens and the starter templates that ship agents.
+
+## What an agent is
+
+On ai-sdk.pro, the agent logic and the provider factory live on the server. The client sends UI messages to `/api/chat` and receives a server-sent event (SSE) stream back.
+
+The public chat uses BYOK (bring your own key). The user picks Anthropic, OpenAI or Google and enters their own key in a masked field. The site owner's key is not used.
+
+The production default is `BYOK_ONLY=true`. Every POST must carry `byok: { provider, model, apiKey }` separately from `messages`. There is no fallback to an owner key, and owner MCP tools are not exposed to visitor requests.
+
+The platform also contains a Gemini agent. Its server-key path is disabled when `BYOK_ONLY=true`.
+
+## Defining an agent
+
+The Getting Started guide shows a route that accepts `UIMessage[]` and returns an agent UI stream. The agent comes from a factory, `createAssistantAgent`, which returns the agent and a `close` function to call when the stream finishes.
+
+```ts filename=app/api/chat/route.ts
+import { createAgentUIStreamResponse } from "ai";
+import { createAssistantAgent } from "@/agents/assistant-agent";
+
+export async function POST(request: Request) {
+  const { messages } = await request.json();
+  const { agent, close } = await createAssistantAgent();
+
+  return createAgentUIStreamResponse({
+    agent,
+    uiMessages: messages,
+    abortSignal: request.signal,
+    onFinish: async () => {
+      await close();
+    },
+  });
+}
+```
+
+
+
+The route passes UI messages straight to the agent, so you do not call `convertToModelMessages` yourself. For production, the guide says to add an origin check, a rate limit and a timeout, and to avoid any code path that exposes a provider key.
+
+For a private development setup, the guide uses server-only environment variables. These include `AI_PROVIDER`, `AI_MODEL`, `AI_BASE_URL` and `AI_API_KEY`, with an optional direct Anthropic adapter and an optional MCP server (`MCP_SERVER_URL`, `MCP_AUTH_TOKEN`). They go in `.env.local` and must never use a `NEXT_PUBLIC_` prefix. Server-key examples are for private development only and require setting `BYOK_ONLY=false` deliberately. Do not enable that mode for general users without authorization.
+
+On the client, the guide uses the `useAISDKProChat` hook from `@aisdkpro/client/react`, pointed at the same `/api/chat` endpoint. It exposes `messages`, `sendMessage`, `status` and `stop`.
+
+## Agent session tokens
+
+The platform library issues and verifies short-lived agent session tokens through `issueAgentSessionToken` and `verifyAgentSessionToken`.
+
+The excerpts do not show the token lifetime, claims or the routes that consume these tokens (needs confirmation). For how they differ from long-lived platform API tokens, see [Platform API tokens and session tokens](/get-started/platform-api-tokens).
+
+## Related starter templates
+
+The starter guide describes three templates you can use as a base for your own agent.
+
+- **Streaming Chat**: an AI chat that streams for real. It includes a tool that looks up the time in an allowed timezone.
+- **Docs Assistant**: an agent that searches snippets in the project. It searches text in `lib/knowledge.ts` and returns source ids. The guide calls this a local knowledge search, not a vector database or full RAG, and warns against putting secrets in the snippets sent to the model.
+- **Agent Launchpad**: a static website that introduces your tools. It needs no AI key.
+
+Streaming Chat and Docs Assistant use Next.js with AI SDK 6 and OpenAI BYOK, with the model `gpt-5-mini`.
+
+- [Browsing and using starter templates](/agents-and-templates/starter-templates) - find a template, read its setup guide and hand it off for deployment
+- [Bring your own key (BYOK)](/chat/bring-your-own-key) - how keys are handled per request

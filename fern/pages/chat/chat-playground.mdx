@@ -1,0 +1,49 @@
+---
+title: "Using the chat playground"
+---
+
+This guide explains where to find the chat playground, which modes it offers, and how to choose between them.
+
+## Where to find the playground
+
+The playground is served at `/chat`, and the home page links to it from the streaming feature card.
+
+The `/chat` page is marked noindex, so search engines will not list it.
+
+Some UI strings are in Thai and some pages mix Thai and English, so don't assume one language throughout.
+
+To sign in first, see [Signing in with OpenAuth and GitHub](/get-started/signing-in). For a first message, see [Quickstart: sign in and send your first chat](/get-started/quickstart). (needs confirmation)
+
+## Available modes
+
+The playground has up to three modes. Which ones you see depends on how the platform is configured.
+
+- **Bring your own key (BYOK).** You supply your own provider key with each request. The provider settings copy says BYOK keys are kept only in tab memory. See [Bring your own key (BYOK)](/chat/bring-your-own-key) for details.
+- **Server Gemini.** The Gemini server mode appears only when `serverGeminiConfigured` is true. The chat endpoint uses server-side Gemini when it is configured and the request carries no BYOK body. Otherwise it requires BYOK. The server key path is disabled when `BYOK_ONLY=true`.
+- **Keyless chat (Cloudflare Edge).** This mode runs on Cloudflare GLM-4.7-Flash. It requires `NEXT_PUBLIC_CF_AGENT_URL` to be set and you to be signed in. See [Keyless chat on Cloudflare Edge](/chat/keyless-edge-chat).
+
+How to choose:
+
+- If you have a provider key and want to use it, pick BYOK. It is the one mode that does not depend on server-side configuration beyond the endpoint itself.
+- If you have no key, use Server Gemini or Keyless chat, but only if they are visible. If neither appears, the operator has not enabled them.
+- Operators can turn these options on or off. See [Environment variables and feature flags](/operators/environment-variables). (needs confirmation)
+
+## Conversation controls
+
+The home page describes the playground as streaming responses and tool activity as they happen. It also says you can stop a generation or retry when something goes wrong.
+
+The excerpts do not show the exact button labels or layout, so this page does not describe them. (needs confirmation)
+
+The `/api/chat` endpoint backs the Gemini and BYOK chat interface.
+
+## Presets
+
+Presets let you save prompts for reuse, and the UI loads them from `/api/platform/presets`. Each account can hold at most 100 presets, and each prompt is limited to 2000 characters.
+
+Presets also appear as a workspace area. For managing them, see [Saving prompt presets](/chat/presets).
+
+## Limits and rate limiting
+
+The platform applies chat rate limiting through a `checkRateLimit` function, and a `TRUST_PROXY` setting also appears in the library's public surface. The sources shown do not give the numeric limits, so this page does not state them.
+
+For the failure responses the chat endpoint returns and how to resolve them, see [Chat errors and rate limits](/chat/chat-errors-and-limits). (needs confirmation)

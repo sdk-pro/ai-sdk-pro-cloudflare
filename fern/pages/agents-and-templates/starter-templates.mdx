@@ -1,0 +1,44 @@
+---
+title: "Browsing and using starter templates"
+---
+
+Find a starter template in the catalog, read its setup guide and hand it off to DevStack for deployment.
+
+## The template catalog
+
+The platform has a public `/templates` page that lists the starter templates. The page is built from the shared template catalog components.
+
+The catalog data lives in `starterTemplates` in the shared library. Starter descriptions and setup text are written in Thai, and the catalog points to devstack.bid.
+
+The home page also shows scaffold commands that pass a template name with `--template`, and it uses `docs-assistant` and `streaming-chat` as examples.
+
+## Reading a starter guide
+
+Each starter has setup instructions in `starterGuide`, which is part of the documentation content. The guide is served through the docs site as `/docs/<slug>`.
+
+The guide is in Thai, like the other guide bodies (Getting Started, Defining Agents).
+
+Two statements in the guide are worth knowing before you start:
+
+- The Workspace is read-only.
+- The Worker and CLI/API-key features are paused.
+
+The guide content also mentions a Next.js-based starter.
+
+For how agents themselves are defined, see [Defining agents](/agents-and-templates/defining-agents).
+
+## DevStack handoff
+
+The docs describe the DevStack deploy as a handoff that you control. The catalog points to devstack.bid, so you continue there once you have chosen a template and read its guide.
+
+The handoff is separate from deploying imported repositories from the workspace. For that flow, see [Deploying from the workspace](/workspace/deploying-repositories). (needs confirmation)
+
+## Templates registry
+
+The app exposes two public template routes: `/api/templates` and `/api/templates/registry`.
+
+The sampled route handlers do not show the response shape of either route, so the fields they return are (needs confirmation).
+
+The workspace also includes preview and registry deploy panels, and their deploy buttons depend on runtime state.
+
+- [Workspace overview](/workspace/workspace-overview) - what each workspace area does and what is read-only

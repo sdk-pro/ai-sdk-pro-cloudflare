@@ -1,0 +1,62 @@
+---
+title: "Signing in with OpenAuth and GitHub"
+---
+
+How to sign in to platform.ai-sdk.pro through the OpenAuth UI with GitHub, and how the callback and session cookie work.
+
+## How sign-in works
+
+The platform has no password form of its own. Sign-in is delegated to an external OpenAuth service, whose UI is hosted at login.ai-sdk.pro and offers GitHub as the provider.
+
+The flow has three steps:
+
+1. You open `/login` or `/signup` on the platform, which sends you to the OpenAuth UI.
+2. You authenticate with GitHub on login.ai-sdk.pro.
+3. OpenAuth returns you to `/api/auth/callback`, and the platform sets a session cookie.
+
+For a first walkthrough that ends in a chat, see [Quickstart: sign in and send your first chat](/get-started/quickstart). (needs confirmation)
+
+## /login and /signup redirects
+
+The `/login` and `/signup` pages no longer exist as forms. Both redirect to the OpenAuth UI on login.ai-sdk.pro.
+
+The redirect selects GitHub through the `?provider=github` query parameter.
+
+## GitHub provider
+
+GitHub is the login provider used through OpenAuth.
+
+Signing in is separate from connecting GitHub for repository import. The connection has its own callback route, `/api/connections/github/callback`.
+
+See [Connecting GitHub and importing repositories](/workspace/connect-github-and-import) for the connection flow. (needs confirmation)
+
+## Callback and session cookie
+
+After you authenticate, OpenAuth sends the browser back to `/api/auth/callback`. The platform then establishes an OpenAuth session and stores it in a session cookie.
+
+The shared library handles OpenAuth sessions and cookies on the server.
+
+The workspace UI then calls the platform's own `/api` routes with `credentials: "same-origin"`, so the browser sends the session cookie with each request.
+
+The session cookie is different from platform API tokens, which expire after 90 days, and from short-lived agent session tokens. See [Platform API tokens and session tokens](/get-started/platform-api-tokens).
+
+## Password reset
+
+Password reset is delegated to OpenAuth, and legacy reset tokens are rejected.
+
+Because GitHub is the sign-in provider, you authenticate with your GitHub account.
+
+## Signing out
+
+The workspace repositories view imports an auth client and a log-out icon, so it has a sign-out control.
+
+The excerpts do not show the sign-out endpoint or where the button appears (needs confirmation).
+
+## Troubleshooting sign-in
+
+- **You see a form at `/login`.** The platform serves no login form. Both `/login` and `/signup` redirect to login.ai-sdk.pro.
+- **The workspace shows a signed-out state.** The repositories view has distinct phases: loading, ready, signed-out, setup and error. Signed-out means there is no valid session, so sign in again.
+- **Keyless chat is unavailable.** It requires `NEXT_PUBLIC_CF_AGENT_URL` and a signed-in session.
+- **A workspace request fails with a status code.** The repositories view raises a request error built from the HTTP status of the failed call.
+- **GitHub repository access is denied.** Repository access goes through the separate GitHub connection. The GitHub client distinguishes permission errors (HTTP 401/403) from rate limiting.
+- **A reset link does not work.** Legacy reset tokens are rejected, so start the reset from OpenAuth.

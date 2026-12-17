@@ -1,0 +1,85 @@
+instances:
+- url: sdkbank-s-team.docs.buildwithfern.com
+title: ai-sdk.pro
+colors:
+  accent-primary:
+    light: '#1F2937'
+    dark: '#E5E7EB'
+  background:
+    light: '#FFFFFF'
+    dark: '#0A0A0A'
+  border:
+    light: '#E5E7EB'
+    dark: '#1F2937'
+layout:
+  searchbar-placement: header
+navigation:
+- section: Get started
+  slug: get-started
+  contents:
+  - page: Overview
+    path: ./pages/get-started/overview.mdx
+    slug: overview
+  - page: 'Quickstart: sign in and send your first chat'
+    path: ./pages/get-started/quickstart.mdx
+    slug: quickstart
+  - page: Signing in with OpenAuth and GitHub
+    path: ./pages/get-started/signing-in.mdx
+    slug: signing-in
+  - page: Platform API tokens and session tokens
+    path: ./pages/get-started/platform-api-tokens.mdx
+    slug: platform-api-tokens
+- section: Chat playground
+  slug: chat
+  contents:
+  - page: Using the chat playground
+    path: ./pages/chat/chat-playground.mdx
+    slug: chat-playground
+  - page: Bring your own key (BYOK)
+    path: ./pages/chat/bring-your-own-key.mdx
+    slug: bring-your-own-key
+  - page: Keyless chat on Cloudflare Edge
+    path: ./pages/chat/keyless-edge-chat.mdx
+    slug: keyless-edge-chat
+  - page: Chat errors and rate limits
+    path: ./pages/chat/chat-errors-and-limits.mdx
+    slug: chat-errors-and-limits
+  - page: Saving prompt presets
+    path: ./pages/chat/presets.mdx
+    slug: presets
+- section: Agents and templates
+  slug: agents-and-templates
+  contents:
+  - page: Defining agents
+    path: ./pages/agents-and-templates/defining-agents.mdx
+    slug: defining-agents
+  - page: Browsing and using starter templates
+    path: ./pages/agents-and-templates/starter-templates.mdx
+    slug: starter-templates
+- section: Workspace
+  slug: workspace
+  contents:
+  - page: Workspace overview
+    path: ./pages/workspace/workspace-overview.mdx
+    slug: workspace-overview
+  - page: Connecting GitHub and importing repositories
+    path: ./pages/workspace/connect-github-and-import.mdx
+    slug: connect-github-and-import
+  - page: Deploying from the workspace
+    path: ./pages/workspace/deploying-repositories.mdx
+    slug: deploying-repositories
+  - page: Regions and storage
+    path: ./pages/workspace/regions-and-storage.mdx
+    slug: regions-and-storage
+- section: Operators
+  slug: operators
+  contents:
+  - page: Deploying and configuring the platform
+    path: ./pages/operators/deployment-and-configuration.mdx
+    slug: deployment-and-configuration
+  - page: Environment variables and feature flags
+    path: ./pages/operators/environment-variables.mdx
+    slug: environment-variables
+  - page: GitHub and deployment webhooks
+    path: ./pages/operators/github-webhooks.mdx
+    slug: github-webhooks

@@ -1,0 +1,58 @@
+---
+title: "Platform API tokens and session tokens"
+---
+
+Create platform API tokens in the workspace and learn how they differ from short-lived agent session tokens.
+
+## Token types
+
+The platform uses three kinds of credential, and they are easy to confuse:
+
+- **OpenAuth session**: you sign in through the OpenAuth UI on login.ai-sdk.pro with GitHub, return to `/api/auth/callback`, and receive a session cookie.
+- **Platform API token**: a token you create in the workspace. It expires after 90 days, according to the workspace UI.
+- **Agent session token**: a token the server issues and verifies through `issueAgentSessionToken` and `verifyAgentSessionToken`.
+
+Chat requests use a separate mechanism. BYOK provider keys are supplied per request, not as platform tokens. See [Bring your own key (BYOK)](/chat/bring-your-own-key).
+
+## Creating a platform token in the workspace
+
+Platform tokens are managed from the authenticated workspace, so sign in first. See [Signing in with OpenAuth and GitHub](/get-started/signing-in). The workspace components include token-related UI alongside repositories, deployments, regions, storage, account and presets.
+
+The backend exposes a `/api/platform/tokens` route for platform tokens.
+
+The sources do not show the exact page path, button labels or form fields for creating a token. Check the workspace navigation for the token area (needs confirmation).
+
+## 90-day expiry
+
+Platform API tokens expire after 90 days, according to the workspace UI.
+
+The sources do not show whether an expired token can be renewed or only replaced by creating a new one (needs confirmation).
+
+## Using a token as a bearer credential
+
+A bearer credential is sent in the `Authorization` header. Which platform routes accept a platform API token this way is not shown in the sources (needs confirmation). The general form is:
+
+```bash
+Authorization: Bearer YOUR_API_TOKEN
+```
+
+The platform exposes `/api/platform/session` and `/api/platform/status` routes alongside `/api/platform/tokens`.
+
+The workspace UI itself calls its JSON APIs with `credentials: "same-origin"`, so it relies on the session cookie rather than a token.
+
+## Agent session tokens
+
+Agent session tokens are separate from platform API tokens. The server issues them with `issueAgentSessionToken` and checks them with `verifyAgentSessionToken`.
+
+The platform describes them as short-lived, whereas platform API tokens last 90 days.
+
+The `/api/chat/session-token` route is the public entry point for them. The workspace chat components call it.
+
+Keyless chat on Cloudflare Edge requires `NEXT_PUBLIC_CF_AGENT_URL` and sign-in. See [Keyless chat on Cloudflare Edge](/chat/keyless-edge-chat).
+
+## Security practices
+
+- BYOK provider keys are kept only in tab memory, according to the provider settings copy. Do not confuse them with platform tokens.
+- Platform API tokens have a fixed 90-day lifetime, so plan to replace them before they expire.
+- Server routes that handle GitHub webhooks verify signatures, which is separate from user and API tokens.
+- Use only placeholders such as `YOUR_API_TOKEN` in code and documentation. Do not paste a real token into shared files. (needs confirmation)

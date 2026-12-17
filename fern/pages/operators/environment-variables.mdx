@@ -1,0 +1,44 @@
+---
+title: "Environment variables and feature flags"
+---
+
+A reference for the environment variables and feature flags that control platform.ai-sdk.pro, based on what the repository sources show.
+
+Only variable names that appear in the source material are listed. Where a name or its exact behavior is not shown, the entry says so with `(needs confirmation)`. For deployment steps, see [Deploying and configuring the platform](/operators/deployment-and-configuration).
+
+## Core
+
+- `NEON_DATABASE_URL`, `NEON_DATABEAS`, `PLATFORM_DATABASE_URL` and `DATABASE_URL`: the database connection string is read from the first of these that is set and non-empty, in that order. `NEON_DATABEAS` is a misspelling that the lookup accepts. If none is set, no database client is created.
+- Database connection settings: the Postgres client is created with SSL mode `verify-full`, a maximum of 3 connections and a 20 second idle timeout. These are fixed in code and are not environment variables.
+- `PLATFORM_URL`, `APP_ORIGINS` and `TRUST_PROXY`: the shared library exposes these as configuration values. Their exact semantics are not shown in the excerpts (needs confirmation).
+- Platform configuration report: `getPlatformConfig` reports `configured=true` and `databaseConfigured=true` unconditionally. Do not treat that output as proof that the database is set up.
+
+## Chat and BYOK
+
+- `BYOK_ONLY`: when set to `true`, the server-side Gemini key path is disabled and chat requires a bring-your-own-key request.
+- Server Gemini key: `/api/chat` uses server-side Gemini when it is configured and the request sends no BYOK body. Otherwise it requires BYOK. The name of the Gemini key variable is not shown in the excerpts (needs confirmation).
+- Agent URL: the product gates some features on an agent URL setting. The variable name is not shown in the excerpts (needs confirmation).
+
+See [Bring your own key (BYOK)](/chat/bring-your-own-key) for how keys are handled per request. (needs confirmation)
+
+## Storage and maps
+
+- Vercel Blob: blob storage features depend on Vercel Blob being configured. The credential variable name is not shown in the excerpts (needs confirmation).
+- Google Maps: Google Maps features depend on configuration. The variable name is not shown in the excerpts (needs confirmation).
+
+For the user-facing side, see [Regions and storage](/workspace/regions-and-storage). (needs confirmation)
+
+## Feature flags
+
+The root configuration defines two flags with the Flags SDK, and both are driven by environment variables. (needs confirmation: cited `.`)
+
+- `BLOB_UPLOADS_ENABLED`: environment variable that turns on the `private-blob-uploads` flag (pairing inferred from the names, needs confirmation). (needs confirmation: cited `.`)
+- `DEPLOY_EXPERIMENTS_ENABLED`: environment variable that turns on the `experimental-deploy-features` flag (pairing inferred from the names, needs confirmation). (needs confirmation: cited `.`)
+
+These flags look like operator or internal settings rather than documented user features. A comment in the flags file refers to the ai-sdk.pro VPS, while the OpenNext configuration targets Cloudflare, so the deployment targets in the repository are mixed. (needs confirmation: cited `.`)
+
+## Legacy variables
+
+- `AI_PROVIDER`: used by the legacy server provider (MANUS / BUILT_IN_FORGE), which is retained for compatibility.
+- Legacy Firestore policy: also retained for compatibility. Its variables are not shown in the excerpts (needs confirmation).
+- `NEON_DATABEAS`: the misspelled database URL variable described under Core. It is accepted by the lookup, but prefer `NEON_DATABASE_URL`.

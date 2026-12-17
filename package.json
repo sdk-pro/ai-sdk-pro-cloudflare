@@ -1,0 +1,26 @@
+{
+  "name": "ai-sdk-pro",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.18.0",
+  "scripts": {
+    "dev": "pnpm --filter @aisdkpro/web dev",
+    "dev:docs": "pnpm --filter @aisdkpro/docs dev",
+    "build": "pnpm --filter @aisdkpro/web cf:build",
+    "typecheck": "turbo run typecheck",
+    "check": "pnpm typecheck",
+    "test": "vitest run",
+    "start": "pnpm --filter @aisdkpro/web start",
+    "agent:smoke": "pnpm --filter @aisdkpro/web agent:smoke",
+    "build:all": "turbo run build",
+    "build:web": "pnpm --filter @aisdkpro/web build",
+    "cf:deploy": "pnpm --filter @aisdkpro/web deploy"
+  },
+  "devDependencies": {
+    "turbo": "^2.6.0",
+    "typescript": "5.9.3",
+    "vitest": "^4.1.11",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0"
+  }
+}

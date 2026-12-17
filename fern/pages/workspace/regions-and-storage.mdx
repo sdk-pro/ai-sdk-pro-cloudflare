@@ -1,0 +1,35 @@
+---
+title: "Regions and storage"
+---
+
+This page explains how to view regions and use blob storage in the workspace, and which configuration each one needs.
+
+Both pages are part of the authenticated workspace, so sign in first.
+
+## Regions map
+
+Open `/workspace/regions` to see regions in the workspace. The page uses a Google Maps region view.
+
+The map panel needs a Google Maps API key. If the platform has no key configured, the panel cannot render the map.
+
+Some workspace UI strings are in Thai and some pages mix Thai and English, so expect labels on these pages in either language.
+
+## Storage blobs
+
+Open `/workspace/storage` to work with blob storage. The page talks to the `/api/storage/blobs` endpoint.
+
+Storage is backed by Vercel Blob, and it only works once Vercel Blob is configured for the deployment.
+
+Storage requests go through the app's own `/api` route handlers, which include a storage route.
+
+## When storage is not activated
+
+If Vercel Blob has not been configured, the storage page shows a "not activated" state. The blobs endpoint responds with HTTP 503 in this case.
+
+This is a deployment setting, not an account problem. Signing in again or retrying does not change it. An operator has to configure Vercel Blob for the deployment. Once Vercel Blob is configured, the page stops showing the not activated state.
+
+Regions and storage are two of the optional features that depend on environment configuration. The exact variable names are not shown in the sources for this page, so check the operator pages below. (needs confirmation)
+
+- [Workspace overview](/workspace/workspace-overview) - what each workspace area does and what is gated
+- [Environment variables and feature flags](/operators/environment-variables) - look up the settings that turn features on
+- [Deploying and configuring the platform](/operators/deployment-and-configuration) - turn optional features on for your deployment

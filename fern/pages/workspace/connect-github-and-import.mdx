@@ -1,0 +1,67 @@
+---
+title: "Connecting GitHub and importing repositories"
+---
+
+This guide covers connecting a GitHub account to the workspace, importing a repository, and browsing the imported snapshot.
+
+The sampled source does not show every step of the flow. Where a detail is not confirmed, the page says so. (needs confirmation)
+
+## Connect GitHub
+
+GitHub connections and repository import are handled by the platform's `/api` routes, and the workspace Repositories page is where you use them.
+
+You must be signed in with an OpenAuth session first. If you are not, the repositories page shows a signed-out state instead of your repositories. The page moves through these states: loading, ready, signed-out, setup and error.
+
+The page has two tabs: **imported** repositories and **github** repositories, which are the ones you can import.
+
+The "setup" state means the platform is not fully configured for this feature. The excerpts do not say which setting triggers it (needs confirmation).
+
+For how to sign in, see [Signing in with OpenAuth and GitHub](/get-started/signing-in). (needs confirmation)
+
+## Authorise access
+
+The GitHub OAuth connection finishes at `GET /api/connections/github/callback`.
+
+After that, the server calls the GitHub API at `https://api.github.com` on your behalf with your access token. These requests are read-only GETs with a 20-second timeout.
+
+The client reports three failures: access denied (HTTP 401 or 403), GitHub rate limiting, and a timed-out request.
+
+If you see a permission error, authorise the connection again. The exact consent screen and the permission scopes requested are not shown in the sampled source (needs confirmation).
+
+## Choose a repository
+
+Open the **github** tab to see repositories from your GitHub account. Each card shows the repository name, a Private or Public badge, and an import action. A card also reflects whether the repository is already imported and whether an import is in progress.
+
+Select the import action on the repository you want. The import is served by the repositories API, `/api/v1/repositories`.
+
+An import is a snapshot, not a live link. The platform records the following for each imported repository:
+
+- GitHub id, full name, description, default branch, language, GitHub URL and public or private flag.
+- The pinned commit SHA and the time of import.
+- Counts of imported and skipped files, the total bytes, and whether the snapshot was truncated.
+- The content of each imported file, with its path, size and language.
+
+Each GitHub repository can be imported once per user.
+
+## Browse the imported repository
+
+Imported repositories appear on the **imported** tab. Each card shows:
+
+- The repository name and the import date.
+- Its description, or "No repository description provided." if it has none.
+- A Private or Public badge, the default branch, the number of files imported, and the total size.
+- The pinned commit, shown as its first 12 characters. A **CAP REACHED** label appears when the snapshot was truncated.
+
+Select a card to open the repository at `/workspace/repositories/{id}`.
+
+A **Deploy** button appears only on a repository that matches one hard-coded GitHub repository id, is public, and uses `main` as its default branch. Other imported repositories do not get it.
+
+See [Deploying from the workspace](/workspace/deploying-repositories) for what happens next. (needs confirmation)
+
+## Disconnect
+
+The sampled source does not show a dedicated control or route for disconnecting GitHub, so the exact steps are not confirmed (needs confirmation).
+
+Imported repositories and their files are tied to your user record and are deleted if that user is deleted.
+
+To see what each workspace area does, see [Workspace overview](/workspace/workspace-overview). (needs confirmation)

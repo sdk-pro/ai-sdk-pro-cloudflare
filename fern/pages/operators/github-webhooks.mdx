@@ -1,0 +1,71 @@
+---
+title: "GitHub and deployment webhooks"
+---
+
+This page explains how the platform receives GitHub webhooks, how it verifies their signature, how events are classified and queued for deployment, and how to troubleshoot failures.
+
+## Webhook endpoint
+
+GitHub deliveries go to a single route, `POST /api/github/webhook`, which runs on the Node.js runtime.
+
+Set the following on the platform before you point GitHub at it:
+
+- `GITHUB_DEPLOY_WEBHOOK_SECRET` is the shared secret used to verify signatures. If it is missing or empty, the endpoint answers `503` with "Deployment webhook is unavailable."
+- A Postgres connection string. The client reads the first one set of `NEON_DATABASE_URL`, `NEON_DATABEAS` (a misspelled variant the code also accepts), `PLATFORM_DATABASE_URL` and `DATABASE_URL`. Without one, accepted events cannot be stored and the endpoint answers `503`.
+
+Each delivery must carry an `x-github-delivery` header that is a UUID (8-4-4-4-12 hex groups). Anything else is rejected with `400` "Invalid delivery identifier."
+
+The route also has a separate path for the staging preview relay. When a request has an `authorization` header and `PLATFORM_URL` is exactly `https://staging.ai-sdk.pro`, the route skips the secret and signature check. It validates the pilot workflow identity instead, answers `401` "Invalid pilot workflow identity." if that fails, and queues the deployment under a freshly generated delivery ID. Ordinary deployments do not use this path.
+
+## Signature verification
+
+For normal deliveries the route handles the request in this order.
+
+1. It reads the raw request body as bytes. A body that is too large gets `413` "Webhook payload is too large." Any other read failure gets `400` "Could not read webhook payload."
+2. It passes those bytes, the `x-hub-signature-256` header and the configured secret to `verifyDeploymentSignature`. If the check fails, the response is `401` "Invalid webhook signature."
+3. Only after the signature passes does it parse the body as JSON. Invalid JSON gets `400` "Invalid webhook JSON."
+
+The signature is checked against the raw bytes before anything is parsed. The body size limit and the exact comparison logic live in `lib/deployment-events` and were not part of the material for this page.
+
+## Event classification
+
+After verification, the route calls `classifyDeploymentEvent` with the `x-github-event` header and the parsed body.
+
+- If the event is not a deployment-relevant one, the route answers `202` with `{ "accepted": true, "received": false }` and stores nothing.
+- If it is relevant, the result carries a branch, a commit, an optional pull request number, an installation ID and a repository ID. The route then queues the event.
+
+Queueing inserts a row into `aisdk_pro.deployment_intake`. A row is inserted only when a deployment project matches all of the following: `auto_deploy` is on, `github_installation_id` equals the event's installation, and the linked imported repository's `github_id` equals the event's repository.
+
+The target and key of the row are derived from the event:
+
+- With no pull request and a branch equal to the project's `production_branch`, the target is `production` and the key is `branch:<branch>`.
+- With a pull request, the target is `preview` and the key is `pr:<number>`.
+- With no pull request and any other branch, the target is `preview` and the key is `branch:<branch>`.
+
+
+
+The response is `202` with `accepted: true`. `received` is `true` only if a row was actually inserted. The insert uses `ON CONFLICT DO NOTHING`, so a duplicate delivery or an event with no matching project returns `received: false`.
+
+## Troubleshooting
+
+| Status | Message | Likely cause |
+| --- | --- | --- |
+| `503` | Deployment webhook is unavailable. | `GITHUB_DEPLOY_WEBHOOK_SECRET` is not set. |
+| `400` | Invalid delivery identifier. | `x-github-delivery` is missing or not a UUID. |
+| `413` | Webhook payload is too large. | The body exceeded the payload limit. |
+| `400` | Could not read webhook payload. | The body could not be read. |
+| `401` | Invalid webhook signature. | The secret in GitHub differs from the platform's, or the `x-hub-signature-256` header is missing or wrong. |
+| `400` | Invalid webhook JSON. | The signed body is not valid JSON. |
+| `503` | Deployment storage is unavailable. | No database URL is configured, or the insert failed. |
+| `401` | Invalid pilot workflow identity. | The staging relay path was used with an invalid `authorization` header. |
+
+
+
+If a delivery returns `202` but nothing is deployed, check the `received` field in the response:
+
+- `received: false` means the event was ignored by classification, no project matched, or the delivery was already recorded. Confirm that the project has auto deploy enabled and that its GitHub installation ID and repository match the event.
+- `received: true` means the event was queued. Deployment itself happens after intake. See [Deploying from the workspace](/workspace/deploying-repositories) for the deploy flow.
+
+The database client connects with `ssl: "verify-full"`. If storage errors persist, check that your database URL supports verified TLS.
+
+For other settings, see [Environment variables and feature flags](/operators/environment-variables). (needs confirmation)

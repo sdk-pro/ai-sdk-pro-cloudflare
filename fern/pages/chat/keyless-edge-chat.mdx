@@ -1,0 +1,44 @@
+---
+title: "Keyless chat on Cloudflare Edge"
+---
+
+Keyless chat lets you talk to a model on Cloudflare Edge from the chat playground without supplying your own provider key, when the platform has it enabled.
+
+## What keyless chat is
+
+Keyless chat is one of the chat interfaces in the web app. The Gemini and BYOK interface lives in `llm.tsx`. The Cloudflare Edge interface is a separate component called `KeylessChat`.
+
+The Cloudflare model named in the component surface is Cloudflare GLM-4.7-Flash.
+
+Keyless chat is optional. Whether it is available depends on how the platform is configured. (needs confirmation)
+
+## Requirements
+
+Keyless chat needs two things:
+
+- The `NEXT_PUBLIC_CF_AGENT_URL` environment variable must be set.
+- You must be signed in.
+
+Sign-in goes through the OpenAuth UI on `login.ai-sdk.pro`, which redirects back to `/api/auth/callback`. For the steps, see [Signing in with OpenAuth and GitHub](/get-started/signing-in).
+
+If you operate the platform, set the variable as described in [Environment variables and feature flags](/operators/environment-variables). (needs confirmation)
+
+## Using it
+
+1. Sign in to the platform. (needs confirmation)
+2. Open the chat playground at `/chat`.
+3. Choose the Cloudflare Edge keyless mode, if it is offered. Where this option appears in the playground is not shown in the available sources (needs confirmation).
+4. Send a message. You do not enter a provider key. (needs confirmation)
+
+If you do not see the keyless option, check the two requirements above. The playground only shows features the deployment has enabled.
+
+For an overview of all modes, see [Using the chat playground](/chat/chat-playground). (needs confirmation)
+
+## Differences from BYOK
+
+- **Key handling:** BYOK needs you to supply a provider key, which per the provider settings copy is kept only in tab memory. Keyless chat has no key to supply.
+- **Sign-in:** Keyless chat requires you to be signed in.
+- **Server endpoint:** `/api/chat` uses server-side Gemini when it is configured and no BYOK body is sent. Otherwise it requires BYOK.
+- **Model:** BYOK uses the provider you choose. Keyless chat uses the Cloudflare GLM-4.7-Flash model.
+
+To use your own provider, see [Bring your own key (BYOK)](/chat/bring-your-own-key). (needs confirmation)

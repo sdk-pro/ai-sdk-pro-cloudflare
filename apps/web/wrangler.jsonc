@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "platform-ai-sdk-pro-next",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "PLATFORM_URL": "https://platform.ai-sdk.pro",
+    "OPENAUTH_ISSUER": "https://login.ai-sdk.pro",
+    "OPENAUTH_CLIENT_ID": "ai-sdk-pro-platform",
+    "APP_ORIGINS": "https://platform.ai-sdk.pro",
+    "GITHUB_APP_SLUG": "platform-ai-sdk-pro",
+    // Honour X-Forwarded-Host / X-Forwarded-Proto / X-Forwarded-Prefix when the
+    // Worker sits behind a reverse proxy or a path-mounted preview.
+    "TRUST_PROXY": "true",
+    // Public mount point of the platform. Leave empty for the domain root and
+    // set it (for example "/z-ey3eiei/platform.ai-sdk.pro-next") when the app is
+    // served under a path prefix.
+    "PLATFORM_BASE_PATH": ""
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "81fc3c1b98d24c6a9f954701d583637d"
+    }
+  ]
+}

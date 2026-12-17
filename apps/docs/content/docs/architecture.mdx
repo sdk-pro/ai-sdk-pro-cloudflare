@@ -1,0 +1,82 @@
+---
+title: "Architecture Roadmap"
+description: "แมปการ build ด้วย GitHub Actions, Coolify และ Cloudflare โดยแยกสถานะ source กับ live resources"
+---
+# Architecture Roadmap
+
+หน้านี้อธิบายขอบเขตระบบตาม source และสถานะที่ตรวจได้ในบัญชี Cloudflare ปัจจุบัน มี Worker `workers` ที่ myplatform.ai-sdk.pro พร้อม wildcard route ไปยัง Workers for Platforms namespace และหน้า builder ตอบ HTTP 200 แล้ว อย่างไรก็ตาม namespace ยังไม่มี project scripts และ Worker นี้รับ static assets ที่ build มาแล้ว ยังไม่มี GitHub clone/build queue ต่ออยู่ ส่วน Cloudflare Worker IDs ใน Wrangler config ของรีโปยังเป็นค่าจากบัญชีก่อนหน้าและห้ามนำไป deploy.
+
+## แยก control, build และ runtime
+
+ควรแบ่งระบบเป็นสามขอบเขต แม้ระยะแรกบาง service จะอยู่ VPS เดียวกันได้:
+
+- **Control plane** เก็บบัญชี ทีม project สิทธิ์ quota และประวัติ deployment แต่ไม่รัน build script จาก repository ของผู้ใช้
+- **Build plane** ดึง source ตาม commit ที่ล็อกไว้ ติดตั้ง dependency build test และสร้าง artifact โดยไม่ถือกุญแจบริหาร production ทั้งระบบ
+- **Runtime plane** รัน artifact ที่ผ่านการตรวจ รับ traffic และ health check โดยแยก environment ของแต่ละ project
+
+การแยกนี้เป็น security boundary ที่ต้องบังคับใช้ด้วยระบบ ไม่ใช่แค่ prompt ของ agent การรันโค้ดที่ไม่เชื่อถือยังต้องมี sandbox, quota, network policy และวิธีหยุด abuse ตามระดับบริการ
+
+```mermaid
+flowchart TD
+  U["Web / SDK / CLI"] --> A["API + authorization"]
+  G["GitHub webhook"] --> A
+  A --> Q["Database + job queue"]
+  Q --> B["Build sandbox"]
+  B --> I["Artifact registry"]
+  I --> R["Runtime"]
+  A --> C["Release controller"]
+  C --> E["Proxy + domains"]
+  E --> R
+```
+
+## Agent modes ที่ควรเริ่มจากข้อมูลจริง
+
+เริ่มจาก controller เดียวที่ตรวจสอบได้ แล้วแยก mode ตามงานก่อนสร้างหลาย agent ที่คุยกันเอง ตัวอย่าง mode ที่เสนอคือ repository analyst, coding agent, build diagnostician, deployment assistant และ operations assistant
+
+ทุก mode ควรกำหนด objective, context, tools, permissions, workspace boundary, step/time budget, stop conditions และหลักฐานผลลัพธ์ เช่น diff, test result, source commit, artifact digest หรือ deployment ID
+
+```yaml
+# Proposed policy shape; this is not an installed AI SDK configuration file.
+id: build-assistant
+version: 1
+objective: diagnose_and_fix_build
+context:
+  source: immutable_commit_snapshot
+tools:
+  - repository.read
+  - workspace.apply_patch
+  - sandbox.run_build
+  - sandbox.run_tests
+limits:
+  max_model_steps: 12
+  max_fix_attempts: 2
+permissions:
+  repository_write: workspace_only
+  production_promote: owner_policy
+  secret_read: denied
+  host_shell: denied
+output:
+  required: [diagnosis, changed_files, test_results, source_commit]
+```
+
+AI SDK tool approval ช่วยขอการยืนยันในบทสนทนาได้ แต่ไม่แทน authorization ของ backend ฝั่ง server ต้องตรวจว่าใครอนุมัติ action ใด และผูก approval กับ project, commit และ artifact ใด สำหรับงานนานควรเก็บสถานะในฐานข้อมูลและใช้ worker หรือ workflow runtime ที่รองรับ resume แทนการพึ่ง memory ของ request เดียว
+
+## Git → preview → production
+
+เส้นทางระยะยาวควรให้ผู้ใช้ติดตั้ง GitHub App เฉพาะ repository ที่เลือก จากนั้นเลือก branch และ root directory อ่าน configuration โดยยังไม่รันโค้ด ล็อก commit SHA ส่งงานเข้า queue, build ใน sandbox, เก็บ logs และ artifact แบบอ้างด้วย digest, เปิด preview health check แล้วจึง promote production ตาม policy
+
+ต้องตรวจ HMAC จาก raw webhook body, กัน delivery ซ้ำด้วย delivery ID, ใช้ lease/heartbeat สำหรับ worker และไม่ส่ง production secret เข้า build ที่มาจาก fork การ rollback ควรชี้ไป artifact เดิมโดยไม่ build ใหม่เมื่อทำได้ และต้องแยก app rollback ออกจาก database migration rollback
+
+บัญชีปัจจุบันมี Worker `workers`, D1 และ dispatch namespace `workers-for-platforms-template` ที่ตรงกับ binding ของ Worker; DNS/route ของ `myplatform.ai-sdk.pro` และ wildcard ตั้งแล้ว แต่ namespace ยังว่างและไม่มี Queue/Workflow consumer เชื่อมกับ Worker นี้ GHCR เก็บ image ของ platform container ส่วน OCI registry จำเป็นกับ customer runtime เฉพาะเมื่อ runtime นั้นรับ container image.
+
+## Coolify และการเปิดบริการสาธารณะ
+
+workflow .github/workflows/coolify-staging.yml สร้างและ smoke-check platform container บน GitHub-hosted runner แล้วเก็บ image tag ตาม commit ไว้ใน GHCR; ขั้นเรียก Coolify เป็น optional runtime deploy แยกต่างหาก เมื่อ VPS หยุด source และ image ยังอยู่ แต่ Coolify runtime บนเครื่องนั้นจะหยุดด้วย บัญชี Cloudflare ปัจจุบันมี static builder ที่ myplatform.ai-sdk.pro และ wildcard project routes แล้ว แต่ยังรับ static assets ที่ build มาแล้ว ไม่ได้ clone/build GitHub source อัตโนมัติ Docker image จาก root Dockerfile ไม่ใช่ Worker bundle และแทนกันไม่ได้
+
+อย่าใช้ privileged host BuildKit หรือ Docker socket ของ host เป็น sandbox สำหรับโค้ดลูกค้า ตัว prototype @aisdkpro/build ที่แยกไว้ออก OCI image ซึ่งยังไม่มี adapter เข้า WfP asset/script contract รายละเอียดลำดับงานและ gate อยู่ใน `infra/cloudflare-platform/BUILD-PLAN.md`
+
+## SDK และสถานะปัจจุบัน
+
+`@aisdkpro/client` ในเอกสาร Client SDK คือ client สำหรับ chat endpoint ของ repository นี้เท่านั้น ชื่อ package และ API สำหรับจัดการ project, deployment, logs หรือ agent runs ในข้อเสนอ เช่น `@ai-sdk-pro/sdk` และ `AISDKPro` ยังไม่ใช่ package ที่เผยแพร่หรือ API ที่เปิดใช้งานแล้ว ควรตรวจชื่อบน npm และออกแบบ credential scope แยกก่อน implement
+
+เอกสารนี้จึงทำหน้าที่เป็น boundary ของ roadmap: ไม่อ้างการเชื่อมต่อภายนอก ไม่สร้าง backend SaaS เพิ่ม และไม่เปลี่ยน acceptance ของห้าหน้าหลักที่ build ได้ใน docs app

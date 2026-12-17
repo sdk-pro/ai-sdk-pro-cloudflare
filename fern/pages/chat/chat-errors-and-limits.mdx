@@ -1,0 +1,58 @@
+---
+title: "Chat errors and rate limits"
+---
+
+This guide explains how the chat endpoint decides between a bring-your-own-key request and server Gemini, how rate limiting and origin settings affect requests, and which health endpoints help you diagnose problems.
+
+The source material for this page shows the route and library modules only in summary. It does not show the exact status codes or error message text returned by `POST /api/chat`. Where a specific value would be needed, this page says so instead of guessing. (needs confirmation)
+
+## Missing or invalid BYOK key
+
+`POST /api/chat` uses server-side Gemini only when it is configured and the request sends no `byok` body. In every other case the request requires a BYOK key.
+
+The library parses the BYOK payload with `parseBYOK` and builds the model with `getModel`, applying a BYOK provider policy. A request is therefore rejected when the BYOK payload is missing or does not pass that parsing and policy step. The exact response code and message are not shown in the available sources (needs confirmation).
+
+To resolve it:
+
+- Send the `byok` body with each chat request. Chat uses BYOK keys supplied per request, so the key is not kept on the server.
+- Check that the provider and key you enter in the playground are valid. The provider policy is enforced in the library.
+
+For how to enter and manage your key, see [Bring your own key (BYOK)](/chat/bring-your-own-key). (needs confirmation)
+
+## Server Gemini disabled
+
+The server-side Gemini key path is disabled when `BYOK_ONLY=true`. When that setting is on, or when no server Gemini key is configured, a request without a `byok` body has no server fallback and must supply a BYOK key.
+
+To resolve it, either:
+
+- supply your own key in the request, or (needs confirmation)
+- as an operator, configure server Gemini and make sure `BYOK_ONLY` is not set to `true`. See [Environment variables and feature flags](/operators/environment-variables). (needs confirmation)
+
+The Gemini agent uses the model `gemini-4-hydrogen` on the server key path.
+
+## Rate limiting and proxy headers
+
+The library includes chat rate limiting through `checkRateLimit`, and exposes a `TRUST_PROXY` setting alongside it. The limit values, the response returned when a limit is hit, and the exact way `TRUST_PROXY` changes how clients are identified are not shown in the available sources (needs confirmation).
+
+If you hit a rate limit:
+
+- Wait and retry the request. The home page copy describes stopping a generation or retrying when something goes wrong.
+- As an operator behind a proxy, review the `TRUST_PROXY` setting so that rate limiting sees the intended client rather than the proxy (needs confirmation).
+
+## Origin restrictions (CORS)
+
+The app exposes an `OPTIONS /api/chat` handler alongside `POST /api/chat`. The library lists an `APP_ORIGINS` setting among its public configuration. The sources do not show how `APP_ORIGINS` is applied to the chat endpoint, so treat the link between them as unconfirmed (needs confirmation).
+
+If a browser call from another site fails on its preflight request, check that the calling origin is allowed by the platform's origin configuration. Operators can find the variable in [Environment variables and feature flags](/operators/environment-variables). (needs confirmation)
+
+## Health and readiness checks
+
+The app exposes `/api/health` and `/api/ready` for health checks, and `/api/config` for platform configuration. The response bodies are not shown in the available sources.
+
+Do not treat the configuration report as proof that everything is set up. `getPlatformConfig` reports `configured=true` and `databaseConfigured=true` unconditionally.
+
+## Related pages
+
+- [Using the chat playground](/chat/chat-playground) - the playground modes and how to choose one
+- [Keyless chat on Cloudflare Edge](/chat/keyless-edge-chat) - keyless mode and its requirements
+- [Deploying and configuring the platform](/operators/deployment-and-configuration) - deploy and enable optional features

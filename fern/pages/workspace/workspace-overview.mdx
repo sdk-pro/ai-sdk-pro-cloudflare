@@ -1,0 +1,66 @@
+---
+title: "Workspace overview"
+---
+
+This page describes each area of the platform.ai-sdk.pro workspace, what it does, and which parts are read-only or depend on configuration.
+
+## Navigation
+
+The authenticated workspace is made up of these routes: `/workspace`, `/workspace/deploy`, `/workspace/regions`, `/workspace/storage`, `/workspace/account` and `/workspace/about`.
+
+Workspace pages cover repositories, deployments, regions, storage, account, presets and tokens, and share a common chrome component.
+
+The workspace pages are marked noindex.
+
+Pages that need data first check whether you are signed in. The repository and deployment views each move through a loading, signed-out, setup, ready or error state.
+
+Some UI strings are in Thai and some pages mix Thai and English.
+
+## Repositories
+
+The repositories page has two tabs: imported repositories and GitHub repositories.
+
+Each imported repository card links to `/workspace/repositories/<id>` and shows:
+
+- The repository full name and the date it was imported.
+- A Private or Public badge, the default branch, the number of imported files and the total size.
+- The pinned commit, shortened to its first 12 characters, plus a "CAP REACHED" marker when the snapshot was truncated.
+
+A repository without a description shows "No repository description provided."
+
+A Deploy button appears on an imported repository card only when the repository matches one specific GitHub repository id, is public, and has `main` as its default branch. This check is hard-coded in the UI, so other imported repositories do not get the button.
+
+## Deployments
+
+The deployments view at `/workspace/deploy` lists GitHub repositories and deployment entries. It also polls for deployment updates, webhook logs and whether webhook verification is active, and it can open a deployment logs modal.
+
+Deploy buttons depend on runtime state (`routingReady` and `frameworkBuilds`), so they may not be available in every environment.
+
+## Regions
+
+The regions page at `/workspace/regions` includes a Google Maps region view. The map panel needs a Google Maps API key to work.
+
+## Storage
+
+The storage page at `/workspace/storage` works with blobs through `/api/storage/blobs`. Until Vercel Blob is configured, it shows a "not activated" state (HTTP 503).
+
+## Account
+
+The account page at `/workspace/account` is where account-level items live. The workspace UI states that platform API tokens expire after 90 days.
+
+Prompt presets are served through `/api/platform/presets`. Each account is limited to 100 presets, and each prompt is limited to 2000 characters.
+
+Password reset is delegated to OpenAuth, and legacy reset tokens are rejected.
+
+## Current limitations
+
+- The starter guide describes the Workspace as read-only, and says the Worker and CLI/API-key features are paused.
+- Several areas depend on configuration: storage needs Vercel Blob, the regions map needs a Google Maps API key, and deploy buttons depend on `routingReady` and `frameworkBuilds`.
+- The Deploy button on imported repositories is tied to a single hard-coded GitHub repository id, the `main` branch and public visibility.
+- Imported repository snapshots can be truncated, which the card flags as "CAP REACHED".
+
+Related pages:
+
+- [Connecting GitHub and importing repositories](/workspace/connect-github-and-import) - connect an account and import a repository
+- [Deploying from the workspace](/workspace/deploying-repositories) - the deploy flow and when buttons are available
+- [Regions and storage](/workspace/regions-and-storage) - regions view and blob storage

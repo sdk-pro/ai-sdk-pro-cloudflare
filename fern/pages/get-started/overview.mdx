@@ -1,0 +1,66 @@
+---
+title: "Overview"
+---
+
+platform.ai-sdk.pro is a Next.js web platform for chatting with AI agents, browsing starter templates and managing repositories in a workspace, with several features that depend on configuration.
+
+## What the platform is
+
+platform.ai-sdk.pro is a Next.js application prepared for Cloudflare Workers through OpenNext. The repository's scripts build the Cloudflare bundle with `cf:build`, then deploy or preview it with `deploy` and `preview`.
+
+The app has public marketing pages (home, templates, docs and the chat playground) and an authenticated workspace. It also has `/api` route handlers for chat streaming, auth redirects, GitHub connections and webhooks, platform tokens and sessions, repositories, storage, templates and health checks.
+
+Sign-in is delegated to an external OpenAuth UI on login.ai-sdk.pro, using GitHub. The `/login` and `/signup` routes redirect there, and the callback is `/api/auth/callback`.
+
+The docs site is built with Fumadocs. Its guides, such as Getting Started and Defining Agents, are served under `/docs/<slug>`.
+
+## Chat playground
+
+The playground lives at `/chat`. It is not indexed by search engines. It has these modes:
+
+- Bring your own key (BYOK): you choose Anthropic, OpenAI or Google and enter your own key. The key stays in page memory, is sent per request, and is not stored in localStorage, sessionStorage, cookies, a database or logs.
+- Server Gemini: `/api/chat` uses server-side Gemini only when it is configured and the request has no BYOK body. Otherwise BYOK is required.
+- Keyless chat on Cloudflare Edge: it needs `NEXT_PUBLIC_CF_AGENT_URL` and a signed-in user.
+
+See [Using the chat playground](/chat/chat-playground) for the modes in detail, and [Bring your own key (BYOK)](/chat/bring-your-own-key) for how keys are handled. (needs confirmation)
+
+## Starter templates
+
+The `/templates` page is a starter template catalog, and the API exposes `/api/templates` and `/api/templates/registry`. The docs include a starter guide, and deploying through DevStack is described as a handoff that you control.
+
+See [Browsing and using starter templates](/agents-and-templates/starter-templates). (needs confirmation)
+
+## Workspace
+
+The workspace is the signed-in area at `/workspace`. Its pages cover repositories, deployments (`/workspace/deploy`), regions, storage, account and about. Within it you can:
+
+- Import GitHub repositories and view imported ones, each showing its visibility, default branch, file count and pinned commit.
+- Save prompt presets, capped at 100 per account, with prompts up to 2000 characters.
+- Manage platform API tokens, which expire after 90 days according to the workspace UI.
+
+The starter guide describes the Workspace as read-only.
+
+See [Workspace overview](/workspace/workspace-overview) for what each area does. (needs confirmation)
+
+## Features that depend on configuration
+
+Several features appear only when the deployment is configured for them:
+
+- Server Gemini mode shows only when `serverGeminiConfigured` is true.
+- Keyless chat requires `NEXT_PUBLIC_CF_AGENT_URL` and sign-in.
+- Storage shows "not activated" (HTTP 503) until Vercel Blob is configured.
+- The Google Maps region view needs an API key.
+- Deploy buttons depend on `routingReady` and `frameworkBuilds`.
+- `BYOK_ONLY=true` is the production default. Every POST must then carry a `byok` object, and there is no fallback to the owner's key.
+
+For operators, see [Environment variables and feature flags](/operators/environment-variables) and [Deploying and configuring the platform](/operators/deployment-and-configuration). (needs confirmation)
+
+## Language of the interface and docs
+
+The docs guides are written in Thai. Some UI strings are Thai, and some pages, including the home page, mix Thai and English. Do not assume a single language.
+
+## Next steps
+
+- [Quickstart: sign in and send your first chat](/get-started/quickstart) - sign in and get a first response
+- [Signing in with OpenAuth and GitHub](/get-started/signing-in) - how the session cookie and callback work
+- [Platform API tokens and session tokens](/get-started/platform-api-tokens) - create and use tokens

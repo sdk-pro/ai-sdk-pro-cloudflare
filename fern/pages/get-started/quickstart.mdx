@@ -1,0 +1,59 @@
+---
+title: "Quickstart: sign in and send your first chat"
+---
+
+This quickstart walks you through opening the chat playground with your own provider key, sending a first message, then signing in with GitHub and opening the workspace.
+
+## Open the chat playground
+
+Go to `/chat` on the platform. The public playground uses BYOK (bring your own key): you pick a provider and supply your own key, and the site owner's key is not used.
+
+You do not need to sign in to use a BYOK chat. Sign-in is needed later for the workspace and for keyless chat.
+
+## Choose a provider and enter your key
+
+1. Choose Anthropic, OpenAI or Google as your provider.
+2. Enter your provider API key in the masked field.
+3. Select a model. Which models you can use depends on your provider account's permissions.
+4. Click **Connect**. This only checks the format of the key. No provider API call is made until you send a message.
+
+Your key stays in the page's memory. It is sent over HTTPS with each request and is not stored in localStorage, sessionStorage, a cookie, a database, logs or message parts.
+
+Your provider bills API usage to your own account.
+
+## Send a message
+
+Type a message and send it. The playground posts to `/api/chat`, and the response streams back as it is generated.
+
+Under the default production setting `BYOK_ONLY=true`, every request must carry your provider, model and API key. There is no fallback to a server key.
+
+If the operator has configured a server-side Gemini key, the playground can also offer a Gemini server mode.
+
+## Sign in with GitHub
+
+Open `/login` (or `/signup`). These routes are not forms. They redirect you to the OpenAuth UI on `login.ai-sdk.pro`, using the GitHub provider.
+
+After you authorize with GitHub, you return to `/api/auth/callback` and receive a session cookie.
+
+## Open the workspace
+
+Go to `/workspace`. If you are not signed in, the repositories view shows a signed-out state instead of your data.
+
+Once signed in, the workspace includes these areas:
+
+- Repositories, with imported and GitHub tabs.
+- Deploy, at `/workspace/deploy`.
+- Regions, at `/workspace/regions`.
+- Storage, at `/workspace/storage`.
+- Account, at `/workspace/account`.
+
+Some areas depend on how the operator has configured the platform. For example, Storage shows "not activated" until Vercel Blob is configured.
+
+## Next steps
+
+- [Using the chat playground](/chat/chat-playground) - the playground modes and when to use each
+- [Bring your own key (BYOK)](/chat/bring-your-own-key) - how keys are handled per request
+- [Keyless chat on Cloudflare Edge](/chat/keyless-edge-chat) - chat without supplying a key, when enabled
+- [Signing in with OpenAuth and GitHub](/get-started/signing-in) - the sign-in flow and session cookie
+- [Workspace overview](/workspace/workspace-overview) - what each workspace area does
+- [Connecting GitHub and importing repositories](/workspace/connect-github-and-import) - bring a repository into the workspace

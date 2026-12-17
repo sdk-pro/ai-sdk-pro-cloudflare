@@ -1,0 +1,66 @@
+---
+title: "Bring your own key (BYOK)"
+---
+
+This page explains how bring-your-own-key works in the chat playground, how keys are handled per request, and when BYOK is required.
+
+## What BYOK means
+
+In the public chat, visitors choose a provider and enter their own API key in a masked field. The platform does not use the site owner's key.
+
+The provider bills the API usage to the user's own account, and the models available depend on that account's entitlements.
+
+## Supported providers
+
+The public chat lets users pick Anthropic, OpenAI or Google.
+
+The server-side library has a BYOK provider policy. It parses the BYOK input (`parseBYOK`) and builds the model (`getModel`).
+
+## How keys are sent and stored
+
+On the `/chat` page, the key lives only in page memory. The provider settings copy likewise says BYOK keys are kept only in tab memory.
+
+The key is sent over HTTPS to the server, which forwards it to a fixed official provider, once per request. It is not stored in any of these places:
+
+- localStorage
+- sessionStorage
+- cookies
+- the database
+- logs
+- message parts
+
+The Connect button only checks the key's format. No provider API call is made until you send a message.
+
+Each POST to `/api/chat` carries the BYOK details in a `byok` object, separate from `messages`:
+
+```json
+{
+  "messages": [],
+  "byok": { "provider": "PROVIDER", "model": "MODEL", "apiKey": "YOUR_API_KEY" }
+}
+```
+
+Because the key is held only in the tab, reloading the page means entering it again. This follows from the key not being persisted anywhere.
+
+## BYOK_ONLY mode
+
+The production default is `BYOK_ONLY=true`. In this mode every POST must include `byok: { provider, model, apiKey }` separately from `messages`. There is no fallback to an owner key, and owner MCP tools are not enabled for visitor requests.
+
+The server-key examples in the guides are a private development mode only. Using them requires deliberately setting `BYOK_ONLY=false`, and that mode should not be opened to general users without authorization.
+
+The server Gemini key path is disabled when `BYOK_ONLY=true`.
+
+## Server Gemini versus BYOK
+
+`/api/chat` uses server-side Gemini when it is configured and the request has no `byok` body. Otherwise it requires BYOK.
+
+In the UI, Gemini server mode appears only when the server reports `serverGeminiConfigured` as true.
+
+With `BYOK_ONLY=true`, server Gemini is not available, so every request must supply the user's own key.
+
+See also:
+
+- [Using the chat playground](/chat/chat-playground) - the playground modes and how to choose one
+- [Keyless chat on Cloudflare Edge](/chat/keyless-edge-chat) - chat without supplying a key
+- [Chat errors and rate limits](/chat/chat-errors-and-limits) - failure responses and how to resolve them
+- [Environment variables and feature flags](/operators/environment-variables) - the settings that control these modes

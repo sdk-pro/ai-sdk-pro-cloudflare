@@ -1,0 +1,55 @@
+---
+title: "Deploying and configuring the platform"
+---
+
+Deploy platform.ai-sdk.pro to Cloudflare Workers with OpenNext, then turn on the optional features your installation needs.
+
+## Build and deploy with OpenNext
+
+The app is a Next.js application prepared for Cloudflare Workers. The README lists the stack as Next.js 16.4, OpenNext for Cloudflare Workers, Wrangler 4.171 and the IBM Plex Sans Thai font.
+
+The README defines these npm commands:
+
+```bash
+npm run dev       # local Next.js development
+npm run build     # Next.js production build
+npm run cf:build  # OpenNext Cloudflare bundle
+npm run deploy    # deploy the generated bundle
+npm run preview   # local Cloudflare preview
+```
+
+
+
+The Cloudflare Workers Build uses `npm run cf:build` as the build command and `npm run deploy` as the deploy command.
+
+The root configuration also includes a Cloudflare OpenNext config and transpiles the shared `@aisdkpro/ui` package. (needs confirmation: cited `.`)
+
+Never commit `cf_token`, `.env` files or API credentials.
+
+## Authentication setup
+
+The README says authentication and provider secrets are intentionally not configured in the first deployment phase. A fresh deployment from this foundation therefore has no sign-in configured until you add it.
+
+The sources for this page do not show the exact settings that connect the app to the OpenAuth service. The exact variable names are (needs confirmation). Use [Environment variables and feature flags](/operators/environment-variables) for the variable reference. To see how sign-in works for users, read [Signing in with OpenAuth and GitHub](/get-started/signing-in).
+
+## Enabling server Gemini
+
+Server Gemini is an optional chat mode in which the server holds the Gemini key. It is only available when the operator configures that key. The exact variable name and its interaction with BYOK-only mode are (needs confirmation) for this page. See [Environment variables and feature flags](/operators/environment-variables) for the settings, and [Bring your own key (BYOK)](/chat/bring-your-own-key) for how per-request keys behave.
+
+## Enabling storage
+
+The root configuration defines two feature flags that read their values from environment variables: `BLOB_UPLOADS_ENABLED` (flag key `private-blob-uploads`) and `DEPLOY_EXPERIMENTS_ENABLED` (flag key `experimental-deploy-features`). (needs confirmation: cited `.`)
+
+These flags look like operator-level settings rather than user features. The flags file comment targets the ai-sdk.pro VPS, while the OpenNext config targets Cloudflare, so confirm which environment applies to your deployment. (needs confirmation: cited `.`)
+
+Which storage provider credentials are required (a Vercel Blob token, for example) is (needs confirmation) from the sources here. For what users see once storage works, read [Regions and storage](/workspace/regions-and-storage).
+
+## Enabling the Google Maps panel and agent URL
+
+The Google Maps panel and the agent URL are optional features that depend on environment configuration. The sources for this page do not show their variable names or accepted values, so the exact names are (needs confirmation). Look them up in [Environment variables and feature flags](/operators/environment-variables). To see where they surface, see [Deploying from the workspace](/workspace/deploying-repositories).
+
+## Health and readiness endpoints
+
+The app exposes a public health endpoint at `/api/health`.
+
+The sources for this page do not describe a separate readiness endpoint or the response body of the health endpoint, so neither is documented here. For webhook endpoints that the platform also exposes, see [GitHub and deployment webhooks](/operators/github-webhooks). (needs confirmation)

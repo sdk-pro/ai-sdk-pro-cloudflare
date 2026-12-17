@@ -1,0 +1,34 @@
+---
+title: "Saving prompt presets"
+---
+
+Create and manage saved prompt presets in the workspace, and learn the limits on how many you can keep and how long each prompt can be.
+
+## What presets are
+
+Presets are saved prompts that belong to your account. They are one of the areas of the authenticated workspace, alongside repositories, deployments, regions, storage, account and platform API tokens.
+
+The workspace stores and serves presets through the `/api/platform/presets` route.
+
+Workspace pages show a signed-out state when you have no session, so sign in first. See [Signing in with OpenAuth and GitHub](/get-started/signing-in) for how that works.
+
+## Creating a preset
+
+Open the presets area of the workspace and add a new preset with your prompt text. The excerpts for this page do not show the presets form itself, so the exact field names, button labels and navigation path are (needs confirmation).
+
+Keep each prompt within the character limit below.
+
+## Limits: 100 per account, 2000 characters
+
+- Each account can hold at most 100 presets.
+- Each prompt can be at most 2000 characters.
+
+How the interface reports a preset that is over the limit, or an account that is already at 100, is not shown in the sources (needs confirmation). To make room, remove presets you no longer need; whether the interface offers deletion is also (needs confirmation).
+
+## Using a preset in chat
+
+The chat playground is the page at `/chat`. The chat interface ships with built-in suggestion cards, such as "Build my first agent" and "Deploy on my VPS", which each carry a ready-made prompt text.
+
+How a saved preset is picked and inserted into the chat input is not shown in the available sources (needs confirmation). Until you have confirmed that flow, you can copy the prompt text from your preset and paste it into the chat message box.
+
+For choosing a chat mode before you send a prompt, see [Using the chat playground](/chat/chat-playground) and [Bring your own key (BYOK)](/chat/bring-your-own-key).

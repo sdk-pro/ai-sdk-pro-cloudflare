@@ -1,0 +1,63 @@
+---
+title: "Deploying from the workspace"
+---
+
+This page explains the workspace deploy flow, the deployment bridge, the preview and registry deploy panels, when deploy buttons appear, and how deployment status is shown.
+
+## Deployment bridge
+
+The platform includes a deployment bridge in its shared library, together with deployment webhook verification and event classification (`classifyDeploymentEvent`, `verifyDeploymentSignature`).
+
+The workspace deploy page (`/workspace/deploy`) is the UI for the bridge. It reads project and deployment types from the bridge module.
+
+The page holds the following inputs in its state:
+
+- A repository chosen from the list of linked GitHub repositories.
+- A project name. The page derives a slug from the repository name: lowercase, characters outside a-z, 0-9 and hyphen replaced with hyphens, trimmed, and cut to 40 characters.
+- A framework, which starts as `auto`, and an output directory.
+- An existing project to select.
+
+The page moves through the phases `loading`, `signed-out`, `setup`, `ready` and `error`. It reaches `ready` only when the visitor is signed in and the platform is set up.
+
+A deployment URL is treated as safe only if it uses `https` and its hostname ends with `.ai-sdk.pro`.
+
+To connect GitHub first, see [Connecting GitHub and importing repositories](/workspace/connect-github-and-import). (needs confirmation)
+
+## Preview and registry deploy panels
+
+The shared components include a repository viewer with preview and registry deploy panels. They are reached from an imported repository page at `/workspace/repositories/{id}`.
+
+On the repository list, a Deploy button links to that page's `#deploy` section.
+
+The source material shown here does not include the panels' own code, so their individual fields and actions are not described. (needs confirmation)
+
+## When deploy is enabled
+
+Deploy buttons depend on runtime state, specifically `routingReady` and `frameworkBuilds`.
+
+On the imported repositories list, the Deploy button is currently hard-coded. It appears only when all of these are true:
+
+- The repository's GitHub id is `1458143895`.
+- The repository is public.
+- The default branch is `main`.
+
+
+
+Any other imported repository shows no Deploy button in the list.
+
+## Deployment status
+
+The deploy page polls for status. Each poll returns the deployment list, optional webhook log entries, a flag saying whether webhook verification is active, and the time of the last check.
+
+The page keeps a deployment history and a webhook log. It also has an auto-polling toggle that starts on, and a deployment logs modal that can focus a single deployment.
+
+GitHub webhooks arrive at `/api/github/webhook`.
+
+For signature checks and event handling, see [GitHub and deployment webhooks](/operators/github-webhooks). (needs confirmation)
+
+## Current limitations
+
+- The Deploy button on imported repositories is tied to one GitHub repository id, the `main` branch, and public visibility.
+- The pilot deployment OIDC check in the library hard-codes a specific repository, repository id and branch, so it is not general-purpose.
+- Deploy availability also depends on `routingReady` and `frameworkBuilds`.
+- Some UI strings are in Thai and some pages mix Thai and English.

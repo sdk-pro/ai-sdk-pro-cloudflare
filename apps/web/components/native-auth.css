@@ -1,0 +1,25 @@
+.native-auth { border-top: 1px solid var(--border); margin-top: 26px; padding-top: 20px; }
+.native-auth-switch { display: flex; gap: 4px; border: 1px solid var(--border); border-radius: 8px; padding: 4px; background: var(--bg); }
+.native-auth-switch button { flex: 1; color: var(--muted); background: transparent; border: 0; border-radius: 6px; padding: 10px; cursor: pointer; font: inherit; }
+.native-auth-switch button.active { background: var(--soft); color: var(--fg); border: 1px solid var(--border); }
+.native-auth-form { display: flex; flex-direction: column; gap: 9px; margin-top: 20px; }
+.native-auth-form label { color: var(--muted); font-size: 13px; margin-top: 9px; }
+.native-auth-form input {
+  width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--fg);
+  border-radius: 6px; min-height: 44px; padding: 10px 12px; font: inherit;
+}
+.native-auth-form input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.native-auth-submit {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; border: 0;
+  border-radius: 6px; background: var(--accent); color: var(--fg); min-height: 44px; font: inherit;
+  font-weight: 600; cursor: pointer; margin-top: 17px;
+}
+.native-auth-submit:hover:not(:disabled) { background: var(--accent-hover); }
+.native-auth-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+.native-auth-error { color: var(--status-error); background: var(--status-error-bg); border: 1px solid var(--status-error); border-radius: 6px; padding: 10px; }
+.native-auth-success { color: var(--status-success); background: var(--status-success-bg); border: 1px solid var(--status-success); border-radius: 6px; padding: 10px; }
+.native-auth-foot { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; margin-top: 8px; }
+.native-auth-foot button { background: transparent; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.native-auth-help, .native-auth-hint, .native-auth-unavailable { font-size: 13px; color: var(--muted); line-height: 1.7; margin-top: 16px; }
+.native-auth-help a { color: var(--fg); text-decoration: underline; }
+.native-auth-hint { display: flex; align-items: flex-start; gap: 8px; }
