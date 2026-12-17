@@ -100,7 +100,9 @@ async function sendPending(env, id) {
 
 async function webhook(request, env) {
   const bytes = await readLimited(request, 2_000_000);
-  if (!await verifySignature(bytes, request.headers.get('x-hub-signature-256'), env.GITHUB_WEBHOOK_SECRET))
+  const webhookSecret = env.GITHUB_WEBHOOK_SECRET || env.GITHUB_DEPLOY_WEBHOOK_SECRET;
+  if (!webhookSecret) throw new HttpError(500, 'GitHub webhook secret is not configured.');
+  if (!await verifySignature(bytes, request.headers.get('x-hub-signature-256'), webhookSecret))
     throw new HttpError(401, 'Invalid GitHub signature.');
   const event = request.headers.get('x-github-event');
   if (event !== 'push') return json({ accepted: true });

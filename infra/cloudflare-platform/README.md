@@ -45,7 +45,7 @@ API ตอบหน้า dashboard ได้แล้ว แต่ค่าค�
 
 - `GITHUB_APP_PRIVATE_KEY`
 - `GITHUB_CLIENT_SECRET`
-- `GITHUB_WEBHOOK_SECRET`
+- `GITHUB_WEBHOOK_SECRET` (or the already-configured `GITHUB_DEPLOY_WEBHOOK_SECRET` for staging)
 - `ENCRYPTION_KEY`
 - `CLOUDFLARE_DEPLOY_TOKEN`
 - `PLATFORM_BRIDGE_SECRET` (เมื่อเปิด first-party bridge)
