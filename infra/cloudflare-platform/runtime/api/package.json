@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "cf build",
-    "deploy": "cf deploy"
+    "deploy": "cf deploy --force"
   },
   "dependencies": {
     "@cloudflare/sandbox": "0.12.14",
