@@ -17,6 +17,7 @@ export default defineConfig({
 		entrypoint: "../../src/api.js",
 		workersDev: false,
 		previewUrls: false,
+		placement: { mode: "smart" },
 		observability: {
 			enabled: true,
 			traces: {
