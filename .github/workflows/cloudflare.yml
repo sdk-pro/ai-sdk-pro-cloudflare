@@ -41,6 +41,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    environment: 'if [ -n $CLOUDFLARE_API_TOKEN'
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
