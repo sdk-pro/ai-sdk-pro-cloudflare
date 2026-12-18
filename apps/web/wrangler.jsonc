@@ -9,7 +9,7 @@
     "OPENAUTH_ISSUER": "https://login.ai-sdk.pro",
     "OPENAUTH_CLIENT_ID": "ai-sdk-pro-platform",
     "APP_ORIGINS": "https://platform.ai-sdk.pro",
-    "GITHUB_APP_SLUG": "platform-ai-sdk-pro",
+    "GITHUB_APP_SLUG": "ai-sdk-pro",
     // Honour X-Forwarded-Host / X-Forwarded-Proto / X-Forwarded-Prefix when the
     // Worker sits behind a reverse proxy or a path-mounted preview.
     "TRUST_PROXY": "true",
