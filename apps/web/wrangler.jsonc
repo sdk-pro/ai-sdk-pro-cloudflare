@@ -26,11 +26,5 @@
     "enabled": true
   },
   "workers_dev": true,
-  "preview_urls": false,
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "d938e6cff68e49428e739d7396d6cb56"
-    }
-  ]
+  "preview_urls": false
 }
