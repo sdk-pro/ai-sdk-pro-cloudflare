@@ -67,8 +67,12 @@ export function getPlatformConfig(): PlatformConfig {
     (process.env.NODE_ENV === "production" ? DEFAULT_PLATFORM_URL : "http://localhost:3000");
   const base = validBaseURL(configuredUrl);
   const baseURL = base?.origin ?? DEFAULT_PLATFORM_URL;
-  const databaseUrl = process.env.NEON_DATABASE_URL?.trim() || process.env.NEON_DATABEAS?.trim() || process.env.PLATFORM_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim() || "memory://";
-  const databaseConfigured = true;
+  const databaseUrl = process.env.AWS_RDS_RESOURCE_ARN?.trim()
+    ? `aws-data-api://${process.env.AWS_RDS_DATABASE?.trim() || "postgres"}`
+    : "unconfigured://aws-aurora";
+  const databaseConfigured = Boolean(
+    process.env.AWS_RDS_RESOURCE_ARN?.trim() && process.env.AWS_RDS_SECRET_ARN?.trim()
+  );
   const githubAppSlug = (process.env.GITHUB_APP_SLUG?.trim() || "ai-sdk-pro")
     .replace(/^https:\/\/github\.com\/apps\//i, "")
     .replace(/\/.*$/, "");
@@ -78,9 +82,12 @@ export function getPlatformConfig(): PlatformConfig {
     process.env.GITHUB_CLIENT_SECRETS?.trim() ||
     "";
   const githubConfigured = Boolean(githubClientId && githubClientSecret);
-  const emailRegistrationAvailable = true;
+  const emailRegistrationAvailable = Boolean(
+    process.env.RESEND_API_KEY?.trim() && process.env.RESEND_FROM_EMAIL?.trim()
+  );
   const missingConfiguration: string[] = [];
-  const configured = true;
+  if (!databaseConfigured) missingConfiguration.push("AWS Aurora Data API secret ARN");
+  const configured = databaseConfigured;
   return {
     baseURL,
     baseOrigin: baseURL,

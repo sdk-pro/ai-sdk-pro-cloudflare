@@ -1,15 +1,24 @@
-import { clearAuthCookies } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Clearing the platform session cookies, then handing over to the issuer
-// logout page which confirms the sign-out to the user.
 export async function GET(request: Request) {
-  const headers = new Headers();
-  headers.set("Cache-Control", "no-store");
-  headers.set("X-Content-Type-Options", "nosniff");
-  clearAuthCookies(request, headers);
-  headers.set("Location", "https://login.ai-sdk.pro/logout");
+  const signOutUrl = new URL("/api/auth/sign-out", request.url);
+  const signOut = await getAuth().handler(
+    new Request(signOutUrl, { method: "POST", headers: request.headers })
+  );
+  const headers = new Headers({
+    Location: new URL("/", request.url).toString(),
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  const getSetCookie = (signOut.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie;
+  if (getSetCookie) {
+    for (const cookie of getSetCookie.call(signOut.headers)) headers.append("Set-Cookie", cookie);
+  } else {
+    const cookie = signOut.headers.get("Set-Cookie");
+    if (cookie) headers.append("Set-Cookie", cookie);
+  }
   return new Response(null, { status: 303, headers });
 }

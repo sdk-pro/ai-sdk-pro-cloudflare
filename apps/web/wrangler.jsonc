@@ -6,9 +6,12 @@
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "PLATFORM_URL": "https://platform.ai-sdk.pro",
-    "OPENAUTH_ISSUER": "https://login.ai-sdk.pro",
-    "OPENAUTH_CLIENT_ID": "ai-sdk-pro-platform",
+    "BETTER_AUTH_URL": "https://platform.ai-sdk.pro",
     "APP_ORIGINS": "https://platform.ai-sdk.pro",
+    "AWS_REGION": "us-west-2",
+    "AWS_RDS_DATABASE": "postgres",
+    "AWS_RDS_RESOURCE_ARN": "arn:aws:rds:us-west-2:759203922906:cluster:database-1",
+    "AWS_RDS_SECRET_ARN": "arn:aws:secretsmanager:us-west-2:759203922906:secret:aisdkpro-aurora-auth-app-NtqHGo",
     "GITHUB_APP_SLUG": "ai-sdk-pro",
     // Honour X-Forwarded-Host / X-Forwarded-Proto / X-Forwarded-Prefix when the
     // Worker sits behind a reverse proxy or a path-mounted preview.
@@ -18,6 +21,14 @@
     // served under a path prefix.
     "PLATFORM_BASE_PATH": ""
   },
+  "federated_credentials": [
+    {
+      "binding": "AWS_RDS",
+      "provider": "aws",
+      "role_arn": "arn:aws:iam::759203922906:role/platform-ai-sdk-pro-next-aurora",
+      "region": "us-west-2"
+    }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

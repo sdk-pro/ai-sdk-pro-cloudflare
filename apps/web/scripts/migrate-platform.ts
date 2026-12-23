@@ -1,30 +1,64 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-
-import { neon } from "@neondatabase/serverless";
+import {
+  BeginTransactionCommand,
+  CommitTransactionCommand,
+  ExecuteStatementCommand,
+  RollbackTransactionCommand,
+} from "@aws-sdk/client-rds-data";
+import { createRdsDataClient, getAwsDataApiConfig } from "../lib/aws-auth-db";
 
 async function main(): Promise<void> {
-  const databaseUrl = process.env.NEON_DATABASE_URL?.trim();
-  if (!databaseUrl) {
-    console.error("NEON_DATABASE_URL is required for platform:migrate.");
-    process.exitCode = 1;
-    return;
-  }
+  const config = getAwsDataApiConfig();
+  const client = createRdsDataClient();
+  const migrations = [
+    "0001_platform.sql",
+    "0006_platform_tokens.sql",
+    "0007_deployment_intake.sql",
+    "0008_preview_dispatch.sql",
+    "0009_workspace_data.sql",
+  ];
 
-  const sql = neon(databaseUrl);
-  for (const name of ["0001_platform.sql", "0006_platform_tokens.sql", "0007_deployment_intake.sql", "0008_preview_dispatch.sql"]) {
-    const migrationPath = resolve(__dirname, "..", "migrations", name);
-    const migration = await readFile(migrationPath, "utf8");
+  for (const name of migrations) {
+    const migration = await readFile(resolve(__dirname, "..", "migrations", name), "utf8");
     const statements = migration
       .split(";")
-      .map(statement => statement.trim())
+      .map(statement => statement.replace(/^\s*--.*$/gm, "").trim())
       .filter(Boolean);
-    await sql.transaction(statements.map(statement => sql.query(statement, [])));
-    console.log(`Applied platform migration ${name}.`);
+    const begun = await client.send(new BeginTransactionCommand({
+      resourceArn: config.resourceArn,
+      secretArn: config.secretArn,
+      database: config.database,
+    }));
+    if (!begun.transactionId) throw new Error("AWS Data API did not start a migration transaction.");
+    try {
+      for (const sql of statements) {
+        await client.send(new ExecuteStatementCommand({
+          resourceArn: config.resourceArn,
+          secretArn: config.secretArn,
+          database: config.database,
+          transactionId: begun.transactionId,
+          sql,
+        }));
+      }
+      await client.send(new CommitTransactionCommand({
+        resourceArn: config.resourceArn,
+        secretArn: config.secretArn,
+        transactionId: begun.transactionId,
+      }));
+      console.log(`Applied AWS Aurora migration ${name}.`);
+    } catch (error) {
+      await client.send(new RollbackTransactionCommand({
+        resourceArn: config.resourceArn,
+        secretArn: config.secretArn,
+        transactionId: begun.transactionId,
+      })).catch(() => undefined);
+      throw error;
+    }
   }
 }
 
-void main().catch(() => {
-  console.error("Platform migration failed.");
+void main().catch(error => {
+  console.error("AWS Aurora migration failed.", error instanceof Error ? error.message : "unknown");
   process.exitCode = 1;
 });

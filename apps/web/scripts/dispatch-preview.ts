@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { neon } from "@neondatabase/serverless";
+import { getPlatformSql } from "../lib/db/client";
 
 function required(key: string): string {
   const value = process.env[key]?.trim();
@@ -15,7 +15,8 @@ async function main() {
   const workflowRef = required("PREVIEW_PILOT_WORKFLOW_REF");
   if (!/^[a-z\d_.-]+\/[a-z\d_.-]+$/i.test(repository) || !/^[1-9][0-9]*$/.test(installation))
     throw new Error("Invalid pilot repository or installation.");
-  const sql = neon(required("NEON_DATABASE_URL"));
+  const sql = getPlatformSql();
+  if (!sql) throw new Error("AWS Aurora Data API is not configured.");
 
   // Dispatch can succeed even if the HTTP response is lost. Require reconciliation before retrying.
   await sql`

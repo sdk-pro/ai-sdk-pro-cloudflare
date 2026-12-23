@@ -7,31 +7,38 @@ import { Brand } from "@aisdkpro/ui";
 import "./native-auth.css";
 
 export default function ResetPasswordPanel() {
-  const [legacyLink, setLegacyLink] = useState(false);
+  const [token, setToken] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.has("token")) {
-      // Keep legacy reset codes out of history and referrers.
-      setLegacyLink(true);
-      window.history.replaceState({}, "", "/reset-password");
-    }
+    const resetToken = params.get("token") || "";
+    setToken(resetToken);
+    if (resetToken) window.history.replaceState({}, "", "/reset-password");
   }, []);
 
-  async function continueToOpenAuth() {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (busy) return;
     setBusy(true);
     setError("");
+    setSuccess("");
     try {
-      // Password reset (forgot-password) lives in the OpenAuth password UI;
-      // starting the password flow redirects there. Legacy reset tokens from
-      // the previous auth system are single-use and cannot be honored here.
-      const result = await authClient.signIn.email({ email: "", password: "" });
-      if (result.error) setError(result.error.message || "เปิดระบบตั้งรหัสผ่านไม่สำเร็จ");
-    } catch {
-      setError("เชื่อมต่อระบบตั้งรหัสผ่านไม่สำเร็จ กรุณาลองใหม่");
+      if (token) {
+        const result = await authClient.resetPassword({ newPassword: password, token });
+        if (result.error) throw new Error(result.error.message);
+        setSuccess("ตั้งรหัสผ่านใหม่แล้ว เข้าสู่ระบบได้เลย");
+      } else {
+        const result = await authClient.forgetPassword({ email: email.trim(), redirectTo: "/reset-password" });
+        if (result.error) throw new Error(result.error.message);
+        setSuccess("หากอีเมลนี้มีบัญชีอยู่ เราจะส่งลิงก์ตั้งรหัสผ่านให้");
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "ทำรายการไม่สำเร็จ กรุณาลองอีกครั้ง");
     } finally {
       setBusy(false);
     }
@@ -41,37 +48,31 @@ export default function ResetPasswordPanel() {
     <main className="auth-page">
       <header className="auth-topbar">
         <Brand />
-        <a href="/login">Back to login</a>
+        <a href="/login">กลับไปหน้าเข้าสู่ระบบ</a>
       </header>
       <section className="auth-stage">
         <div className="auth-card">
-          <h1>ตั้งรหัสผ่านใหม่</h1>
-          <p>
-            ระบบรีเซ็ตรหัสผ่านดำเนินการผ่าน OpenAuth
-            กดปุ่มด้านล่างเพื่อไปตั้งรหัสผ่านใหม่ที่นั่น
-          </p>
-          {legacyLink && (
-            <p role="alert" className="native-auth-error">
-              ลิงก์รีเซ็ตรหัสผ่านเดิมใช้ไม่ได้แล้ว กรุณากดดำเนินการต่อเพื่อตั้งรหัสผ่านใหม่
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="native-auth-error">
-              {error}
-            </p>
-          )}
-          <button
-            type="button"
-            className="native-auth-submit"
-            disabled={busy}
-            onClick={() => { void continueToOpenAuth(); }}
-          >
-            {busy ? <LoaderCircle className="auth-spin" size={17} /> : <Mail size={17} />}
-            ดำเนินการตั้งรหัสผ่านใหม่ผ่าน OpenAuth
-          </button>
-          <p>
-            จำรหัสผ่านได้แล้ว? <a href="/login">เข้าสู่ระบบ</a>
-          </p>
+          <h1>{token ? "ตั้งรหัสผ่านใหม่" : "ขอลิงก์ตั้งรหัสผ่าน"}</h1>
+          <p>{token ? "ตั้งรหัสผ่านใหม่เพื่อกลับเข้าใช้บัญชี" : "กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์ให้ทางอีเมล"}</p>
+          <form className="native-auth-form" onSubmit={event => void submit(event)}>
+            {!token ? (
+              <>
+                <label htmlFor="reset-email">อีเมล</label>
+                <input id="reset-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} />
+              </>
+            ) : (
+              <>
+                <label htmlFor="reset-password">รหัสผ่านใหม่</label>
+                <input id="reset-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={event => setPassword(event.target.value)} />
+              </>
+            )}
+            {error && <p role="alert" className="native-auth-error">{error}</p>}
+            {success && <p role="status" className="native-auth-success">{success}</p>}
+            <button className="native-auth-submit" type="submit" disabled={busy}>
+              {busy ? <LoaderCircle className="auth-spin" size={17} /> : <Mail size={17} />}
+              {token ? "บันทึกรหัสผ่านใหม่" : "ส่งลิงก์ทางอีเมล"}
+            </button>
+          </form>
         </div>
       </section>
     </main>
